@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# cruscotto
 
-## Getting Started
+Pannello personale che dice, per ognuno dei miei progetti Next.js su Vercel, **cosa è rotto, cosa va aggiornato, cosa tenere d'occhio** e mi avvisa su Telegram quando qualcosa cambia. Specifica completa: [SPEC.md](./SPEC.md).
 
-First, run the development server:
+- **Live:** https://cruscotto-psi.vercel.app (accesso con password)
+- **Stack:** Next.js 16 (App Router, TypeScript, Tailwind v4) · Neon Postgres · Vercel
+
+## Come funziona
+
+1. `POST /api/collect` scopre i progetti da Vercel (ognuno → repo GitHub collegato), esegue i controlli in parallelo e salva uno **snapshot** nel database. La UI legge sempre l'ultimo snapshot.
+2. **Pianificazione:** GitHub Actions (`.github/workflows/collect.yml`) chiama `/api/collect` ogni 30 minuti; il cron di Vercel (`/api/cron/daily`, 06:00 UTC) fa il giro completo e manda il riepilogo del mattino.
+3. **Avvisi** (`src/lib/notify.ts`): solo il cambiamento. Un rosso nuovo → un messaggio; quando sparisce → "risolto". Il registro è la tabella `notifications_sent`.
+
+## Aggiungere un controllo
+
+Un file in `src/checks/` che esporta `run(ctx) → CheckResult[]` (`{ key, level, title, action, link }`), registrato in `src/checks/index.ts`. `ctx` offre dati già in cache per progetto (deploy, sito, package.json, alert Dependabot, PR…).
+
+## Variabili d'ambiente (Vercel, production)
+
+`DATABASE_URL` (Neon) · `CRUSCOTTO_PASSWORD` · `SESSION_SECRET` · `CRON_SECRET` · `VERCEL_TOKEN` · `VERCEL_TEAM_ID` · `GITHUB_TOKEN` (fine-grained, **sola lettura**) · `TELEGRAM_BOT_TOKEN` · `TELEGRAM_CHAT_ID` · `CRUSCOTTO_URL`.
+Secret della GitHub Action (repo): `CRON_SECRET`, `CRUSCOTTO_URL`.
+
+Il cruscotto legge da Vercel **solo i nomi** delle variabili d'ambiente degli altri progetti, mai i valori.
+
+## Dati personali
+
+Le scadenze delle chiavi stanno nel database, non nel repo (pubblico). `inventario.md` è in `.gitignore`; per importarlo:
+`vercel env pull .env.local && node --env-file=.env.local scripts/import-inventario.mjs inventario.md`.
+Schema DB: `src/lib/schema.ts` (applicato in automatico; `node scripts/migrate.mjs` per farlo a mano).
+
+## Sviluppo
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install && vercel env pull .env.local   # solo DATABASE_URL è sicuro da scaricare
+npm run build && npm run lint
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
