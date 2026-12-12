@@ -8,10 +8,13 @@ export async function run(ctx: Ctx): Promise<CheckResult[]> {
   const repoLink = ctx.repoUrl ? `${ctx.repoUrl}/security/dependabot` : undefined;
   if (!r.ok) {
     if (r.status === 403 || r.status === 404) {
+      const off = /disabled/i.test(r.message);
       return [{
         key: "vuln:off", level: "blue",
-        title: "Dependabot alerts non attivi (o token senza permesso)",
-        action: "Attiva Dependabot alerts nelle impostazioni del repo (Settings → Code security), così il cruscotto può controllare le vulnerabilità.",
+        title: off ? "Dependabot alerts disattivati su questo repo" : "Il token GitHub non ha il permesso Dependabot alerts",
+        action: off
+          ? "Attiva Dependabot alerts (Settings → Code security): senza, nessuno ti avvisa delle vulnerabilità. Silenzia se non ti interessa."
+          : "Aggiungi il permesso “Dependabot alerts: read” al token del cruscotto.",
         link: ctx.repoUrl ? `${ctx.repoUrl}/settings/security_analysis` : undefined,
       }];
     }

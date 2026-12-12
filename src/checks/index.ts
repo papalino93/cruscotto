@@ -6,6 +6,11 @@ import * as vulnsHigh from "./vulns-high";
 import * as ci from "./ci";
 import * as domains from "./domains";
 import * as link from "./link";
+import * as deps from "./deps";
+import * as node from "./node";
+import * as vulnsLow from "./vulns-low";
+import * as config from "./config";
+import * as expiry from "./expiry";
 
 export interface Check {
   id: string;
@@ -20,4 +25,9 @@ export const CHECKS: Check[] = [
   { id: "ci", run: ci.run },
   { id: "domains", run: domains.run },
   { id: "link", run: link.run },
+  { id: "deps", run: deps.run },
+  { id: "node", run: node.run },
+  { id: "vulns-low", run: vulnsLow.run },
+  { id: "config", run: config.run },
+  { id: "expiry", run: expiry.run },
 ];

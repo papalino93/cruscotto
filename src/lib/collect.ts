@@ -5,6 +5,7 @@ import * as globalChecks from "@/checks/global";
 import { listProjects, type VProject } from "./vercel";
 import { ghState } from "./github";
 import { pool } from "./util";
+import { EXP_COLUMNS } from "./expiry";
 import { worst, type CheckResult, type Inventory } from "./types";
 import { afterRun } from "./notify";
 
@@ -96,7 +97,7 @@ export async function collectAll(opts: { trigger: string; probeUrl?: string }): 
 
   const [{ id: runId }] = await q<{ id: number }>(`INSERT INTO collect_runs (trigger) VALUES ($1) RETURNING id`, [opts.trigger]);
   try {
-    const expirations = await q<ExpRow>(`SELECT * FROM expirations`);
+    const expirations = await q<ExpRow>(`SELECT ${EXP_COLUMNS} FROM expirations`);
     const shared: RunShared = { now: new Date(), expirations };
     const projects = await listProjects();
 

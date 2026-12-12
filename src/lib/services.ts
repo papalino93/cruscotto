@@ -16,7 +16,7 @@ export function servizio(key: string): string {
 /** Variabili che non hanno una scadenza propria: pubbliche, di configurazione o gestite da un'integrazione. */
 const NON_SCADE: RegExp[] = [
   /^NEXT_PUBLIC_/, /^VITE_/, /^PG[A-Z_]*$/, /^POSTGRES_/, /^DATABASE_URL/, /^NEON_/,
-  /^KV_/, /^REDIS_URL$/, /^BLOB_/, /^AWS_REGION$/, /^AWS_ENDPOINT/, /_URL$/, /_EMAIL$/,
+  /^KV_/, /^REDIS_URL$/, /^BLOB_/, /^AWS_/, /_ID$/, /_URL$/, /_EMAIL$/,
   /_EMAILS$/, /^MAIL_/, /^VAPID_/, /_SUBJECT$/, /_USERNAME$/, /_CHAT_ID$/,
 ];
 export function nonScadeDiSuo(key: string): boolean {

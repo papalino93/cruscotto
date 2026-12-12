@@ -1,5 +1,9 @@
 import type { RunShared } from "@/lib/context";
-import { getFileRaw, hasGithubToken, listOwnerRepos } from "@/lib/github";
+import { getFileRaw, ghState, hasGithubToken, listOwnerRepos } from "@/lib/github";
+import { q } from "@/lib/db";
+import { evalRow } from "@/lib/expiry";
+import { listAccountDomains, listTokens } from "@/lib/vercel";
+import type { ExpRow } from "@/lib/context";
 import { pool } from "@/lib/util";
 import type { VProject } from "@/lib/vercel";
 import type { CheckResult } from "@/lib/types";
@@ -10,11 +14,69 @@ export interface GlobalCtx {
 }
 
 /** Controlli che non appartengono a un singolo progetto. */
+type Auto = Pick<ExpRow, "ref" | "kind" | "service" | "expires_on" | "renew_url" | "note">;
+
+async function syncAuto(autos: Auto[], now: Date): Promise<ExpRow[]> {
+  for (const a of autos) {
+    await q(
+      `INSERT INTO expirations (source, ref, kind, service, expires_on, renew_url, note, updated_at)
+       VALUES ('auto', $1, $2, $3, $4::date, $5, $6, now())
+       ON CONFLICT (source, ref) DO UPDATE SET kind = $2, service = $3, expires_on = $4::date, renew_url = $5, note = $6, updated_at = now()`,
+      [a.ref, a.kind, a.service, a.expires_on, a.renew_url, a.note],
+    );
+  }
+  // Le scadenze automatiche non più presenti (token eliminato, dominio rimosso) spariscono.
+  await q(`DELETE FROM expirations WHERE source = 'auto' AND updated_at < $1`, [now.toISOString()]);
+  return autos.map((a, i) => ({ id: -i - 1, source: "auto", project_id: null, project_name: null, env_var: null, never: false, env_updated_at: null, ...a }));
+}
+
+/** Scadenze lette in automatico (token GitHub/Vercel, domini comprati su Vercel) + quelle globali inserite a mano. */
+async function expiryChecks(g: GlobalCtx): Promise<CheckResult[]> {
+  const autos: Auto[] = [];
+  if (ghState.tokenExpiry) {
+    autos.push({
+      ref: "github-token", kind: "token", service: "GitHub (token del cruscotto)",
+      expires_on: ghState.tokenExpiry.slice(0, 10),
+      renew_url: "https://github.com/settings/personal-access-tokens",
+      note: "Rigenera il token fine-grained (sola lettura) e aggiorna GITHUB_TOKEN su Vercel.",
+    });
+  }
+  try {
+    for (const t of await listTokens()) {
+      if (!t.expiresAt) continue;
+      autos.push({
+        ref: `vercel-token:${t.id}`, kind: "token", service: `Vercel (token "${t.name}")`,
+        expires_on: new Date(t.expiresAt).toISOString().slice(0, 10),
+        renew_url: "https://vercel.com/account/tokens",
+        note: t.name === "cruscotto" ? "Crea un nuovo token e aggiorna VERCEL_TOKEN del cruscotto." : "Rigenera il token se lo usi ancora.",
+      });
+    }
+  } catch {
+    /* elenco token non leggibile con questo token: nessun esito */
+  }
+  try {
+    for (const d of await listAccountDomains()) {
+      if (!d.boughtAt || !d.expiresAt) continue;
+      autos.push({
+        ref: `domain:${d.name}`, kind: "dominio", service: `Dominio ${d.name}`,
+        expires_on: new Date(d.expiresAt).toISOString().slice(0, 10),
+        renew_url: "https://vercel.com/account/domains",
+        note: d.renew ? "Rinnovo automatico attivo: controlla che la carta sia valida." : "Rinnovo automatico spento: rinnova a mano.",
+      });
+    }
+  } catch {
+    /* domini non leggibili */
+  }
+  const autoRows = await syncAuto(autos, g.shared.now);
+  const manualGlobal = g.shared.expirations.filter((r) => r.source === "manual" && r.project_id === null && r.project_name === null);
+  return [...autoRows, ...manualGlobal].map((r) => evalRow(r, g.shared.now)).filter((x): x is CheckResult => !!x);
+}
+
 export async function run(g: GlobalCtx): Promise<CheckResult[]> {
   const out: CheckResult[] = [];
 
   if (!hasGithubToken()) {
-    return [{
+    return [...(await expiryChecks(g)), {
       key: "global:github-token", level: "red", rank: 2,
       title: "Token GitHub del cruscotto mancante",
       action: "Crea un token fine-grained di sola lettura e salvalo come GITHUB_TOKEN su Vercel: senza, i controlli GitHub sono spenti.",
@@ -30,6 +92,7 @@ export async function run(g: GlobalCtx): Promise<CheckResult[]> {
       action: "Rigenera il token fine-grained (sola lettura) e aggiorna GITHUB_TOKEN su Vercel.",
       link: "https://github.com/settings/personal-access-tokens",
     });
+    out.push(...(await expiryChecks(g)));
     return out;
   }
   out.push({ key: "global:github-token", level: "green", title: "Token GitHub valido" });
@@ -58,5 +121,6 @@ export async function run(g: GlobalCtx): Promise<CheckResult[]> {
     });
   }
   if (!found.some(Boolean)) out.push({ key: "unlinked:none", level: "green", title: "Ogni repo Next.js ha un progetto Vercel" });
+  out.push(...(await expiryChecks(g)));
   return out;
 }
