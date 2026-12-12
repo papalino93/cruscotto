@@ -11,6 +11,9 @@ import * as node from "./node";
 import * as vulnsLow from "./vulns-low";
 import * as config from "./config";
 import * as expiry from "./expiry";
+import * as activity from "./activity";
+import * as perf from "./perf";
+import * as hygiene from "./hygiene";
 
 export interface Check {
   id: string;
@@ -30,4 +33,7 @@ export const CHECKS: Check[] = [
   { id: "vulns-low", run: vulnsLow.run },
   { id: "config", run: config.run },
   { id: "expiry", run: expiry.run },
+  { id: "activity", run: activity.run },
+  { id: "perf", run: perf.run },
+  { id: "hygiene", run: hygiene.run },
 ];

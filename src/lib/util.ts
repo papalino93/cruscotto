@@ -4,7 +4,7 @@ export function once<T>(fn: () => Promise<T>): () => Promise<T> {
   return () => (p ??= fn());
 }
 
-export function daysBetween(a: Date | number, b: Date | number): number {
+export function daysBetween(a: Date | number | string, b: Date | number | string): number {
   return (new Date(a).getTime() - new Date(b).getTime()) / 86_400_000;
 }
 

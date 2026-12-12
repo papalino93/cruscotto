@@ -92,7 +92,16 @@ function describeFetchError(e: unknown): string {
   return c ? String(c) : String(err?.message ?? e);
 }
 
+/** Un solo ritentativo dopo 3 s, per non dare allarmi per un singolo intoppo di rete. */
 export async function probeSite(url: string, ssoProtected: boolean): Promise<SiteProbe> {
+  const first = await probeOnce(url, ssoProtected);
+  if (!first.error && (first.status ?? 0) < 500) return first;
+  await new Promise((r) => setTimeout(r, 3000));
+  const second = await probeOnce(url, ssoProtected);
+  return second;
+}
+
+async function probeOnce(url: string, ssoProtected: boolean): Promise<SiteProbe> {
   const t0 = performance.now();
   try {
     const r = await fetch(url, {
