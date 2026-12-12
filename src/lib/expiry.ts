@@ -26,10 +26,10 @@ export function describeRow(r: ExpRow): string {
 export function evalRow(r: ExpRow, now = new Date()): CheckResult | null {
   // Stato noto: una chiave disattivata è un problema ADESSO, non una scadenza futura.
   if (r.status === "disattivata") {
-    return { key: `expiry:${r.source}:${r.ref}`, level: "red", rank: 3, title: `${describeRow(r)} è DISATTIVATA`, action: r.note ?? "Riattiva la chiave o creane una nuova e aggiorna la variabile su Vercel.", link: r.renew_url ?? undefined };
+    return { key: `expiry:${r.source}:${r.ref}`, level: "red", rank: 3, title: `${[r.service, r.env_var].filter(Boolean).join(" · ")} è DISATTIVATA: le funzioni che la usano non partono`, action: r.note ?? "Riattiva la chiave o creane una nuova e aggiorna la variabile su Vercel.", link: r.renew_url ?? undefined };
   }
   if (r.status === "da-verificare") {
-    return { key: `expiry:${r.source}:${r.ref}`, level: "yellow", rank: 1, title: `${describeRow(r)}: chiave da verificare`, action: r.note ?? "Verifica che la chiave esista ancora e funzioni.", link: r.renew_url ?? undefined };
+    return { key: `expiry:${r.source}:${r.ref}`, level: "yellow", rank: 1, title: `${[r.service, r.env_var].filter(Boolean).join(" · ")}: la chiave potrebbe non esistere più`, action: r.note ?? "Verifica che la chiave esista ancora e funzioni.", link: r.renew_url ?? undefined };
   }
   if (r.never || !r.expires_on) return null;
   const d = daysLeft(r.expires_on, now);
