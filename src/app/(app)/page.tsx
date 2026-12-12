@@ -1,98 +1,135 @@
 import Link from "next/link";
-import { getOverview } from "@/lib/queries";
+import { getOverview, type ProjectView } from "@/lib/queries";
 import { LEVEL_LABEL, type Level } from "@/lib/types";
-import { Badge, Card, Dot, ExtLink, LEVEL_STYLE } from "@/components/ui";
+import { Empty, ExtButton, LEVEL_PLURAL, LEVEL_STYLE, LEVELS, PageHeader, StatusIcon, StatusPill, plural, projectHref } from "@/components/ui";
 import { RefreshButton } from "@/components/RefreshButton";
-import { MuteButton } from "@/components/MuteButton";
-import { ago, fmtDate } from "@/lib/format";
+import { ago } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-
-const LEVELS: Level[] = ["red", "yellow", "blue", "green"];
+export const metadata = { title: "Progetti" };
 
 export default async function Home() {
   const o = await getOverview();
+  const globalIssues = o.globals.filter((g) => g.level !== "green" && !g.muted);
+  const projCount = (l: Level) => o.projects.filter((p) => p.level === l).length;
+
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Cosa devo fare</h1>
-          <p className="text-sm text-neutral-400">
-            {o.run ? <>Ultimo controllo: {ago(o.run.finished_at)} · {o.projects.length} progetti</> : "Nessun controllo eseguito"}
-          </p>
-        </div>
-        <RefreshButton />
-      </header>
+      <PageHeader
+        title="Progetti"
+        subtitle={o.run ? <>{o.projects.length === 1 ? "1 progetto" : `${o.projects.length} progetti`} · ultimo controllo {ago(o.run.finished_at)}</> : "Nessun controllo ancora eseguito"}
+        actions={<RefreshButton />}
+      />
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {LEVELS.map((l) => (
-          <Card key={l} className={`p-4 ${o.counts[l] && l !== "green" ? LEVEL_STYLE[l].bg : ""}`}>
-            <div className="flex items-center gap-2 text-sm text-neutral-400"><Dot level={l} />{LEVEL_LABEL[l]}</div>
-            <div className="mt-1 text-3xl font-semibold tabular-nums">{o.counts[l]}</div>
-          </Card>
-        ))}
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-lg font-medium">Azioni ({o.actions.length})</h2>
-        {o.actions.length === 0 ? (
-          <Card className="p-6 text-neutral-400">{o.run ? "Tutto a posto. 🎉" : "Premi “Aggiorna ora” per il primo controllo."}</Card>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {o.actions.map((a) => (
-              <li key={a.id}>
-                <Card className="flex flex-col gap-1 p-4">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge level={a.level}>{LEVEL_LABEL[a.level]}</Badge>
-                    {a.project_id ? (
-                      <Link href={`/progetti/${encodeURIComponent(a.projectName)}`} className="font-medium hover:underline">{a.projectName}</Link>
-                    ) : (
-                      <span className="font-medium">Globale</span>
-                    )}
-                    <span className="text-neutral-300">{a.title}</span>
-                  </div>
-                  {a.action && <p className="text-sm text-neutral-400">{a.action}</p>}
-                  <div className="mt-1 flex items-center gap-4 text-sm">
-                    <ExtLink href={a.link}>Apri →</ExtLink>
-                    <MuteButton projectId={a.project_id} checkKey={a.check_key} />
-                  </div>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-lg font-medium">Progetti</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {o.projects.map((p) => {
-            const issues = p.results.filter((r) => r.level !== "green" && !r.muted);
-            return (
-              <Link key={p.id} href={`/progetti/${encodeURIComponent(p.inv.name)}`}>
-                <Card className={`h-full p-4 transition hover:bg-white/[0.06] ${p.level === "red" ? "border-red-500/40" : ""}`}>
-                  <div className="flex items-center gap-2">
-                    <Dot level={p.level} className="h-3 w-3" />
-                    <span className="font-medium">{p.inv.name}</span>
-                  </div>
-                  <p className="mt-1 truncate text-xs text-neutral-500">{p.inv.prodUrl?.replace("https://", "") ?? "senza URL"}</p>
-                  <ul className="mt-3 flex flex-col gap-1 text-sm text-neutral-300">
-                    {issues.slice(0, 3).map((r) => (
-                      <li key={r.id} className="flex gap-2"><Dot level={r.level} className="mt-1.5" /><span className="line-clamp-2">{r.title}</span></li>
-                    ))}
-                    {issues.length > 3 && <li className="text-xs text-neutral-500">+ altri {issues.length - 3}</li>}
-                    {issues.length === 0 && <li className="text-neutral-500">Tutto OK</li>}
-                  </ul>
-                  <p className="mt-3 text-xs text-neutral-500">
-                    {p.inv.versions.next ? `Next ${p.inv.versions.next.replace(/^[\^~]/, "")} · ` : ""}
-                    deploy {p.inv.lastDeploy ? ago(p.inv.lastDeploy.createdAt) : "—"} · creato {fmtDate(p.inv.createdAt)}
-                  </p>
-                </Card>
+      {o.run && (
+        <section aria-label="Riepilogo" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+          {LEVELS.map((l) => {
+            const n = projCount(l);
+            const inner = (
+              <>
+                <span className="flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <StatusIcon level={l} className="h-3.5 w-3.5" />
+                  {LEVEL_LABEL[l]}
+                </span>
+                <span className={`mt-1 block text-3xl font-semibold tabular-nums ${n && l !== "green" ? LEVEL_STYLE[l].text : "text-fg"}`}>{n}</span>
+                <span className="text-xs text-faint">{n === 1 ? "progetto" : "progetti"}</span>
+              </>
+            );
+            return l === "green" ? (
+              <div key={l} className="bg-surface p-4">{inner}</div>
+            ) : (
+              <Link key={l} href={`/problemi?livello=${l}`} className="group bg-surface p-4 transition hover:bg-surface-2">
+                {inner}
               </Link>
             );
           })}
-        </div>
-      </section>
+        </section>
+      )}
+
+      {globalIssues.length > 0 && (
+        <Link href="/problemi?progetto=globale" className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm ring-1 ring-inset transition hover:brightness-125 ${LEVEL_STYLE[globalIssues[0].level].soft} ${LEVEL_STYLE[globalIssues[0].level].ring}`}>
+          <StatusIcon level={globalIssues[0].level} />
+          <span className="min-w-0 flex-1 truncate">
+            <span className="font-medium text-fg">Account e token: </span>
+            <span className="text-muted">{globalIssues[0].title}{globalIssues.length > 1 ? ` (+${globalIssues.length - 1})` : ""}</span>
+          </span>
+          <span className="shrink-0 text-xs text-muted">Vedi →</span>
+        </Link>
+      )}
+
+      {o.projects.length === 0 ? (
+        <Empty icon={null}>{o.run ? "Nessun progetto trovato su Vercel." : "Premi “Aggiorna ora” per il primo controllo."}</Empty>
+      ) : (
+        <section aria-label="Elenco progetti">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {o.projects.map((p) => (
+              <ProjectCard key={p.id} p={p} />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
+  );
+}
+
+function ProjectCard({ p }: { p: ProjectView }) {
+  const open = p.results.filter((r) => r.level !== "green" && !r.muted);
+  const counts = LEVELS.slice(0, 3).map((l) => [l, open.filter((r) => r.level === l).length] as const).filter(([, n]) => n > 0);
+  const top = open[0];
+  const host = p.inv.prodUrl?.replace(/^https?:\/\//, "");
+  const accent = p.level === "red" ? "before:bg-bad" : p.level === "yellow" ? "before:bg-warn" : p.level === "blue" ? "before:bg-info" : "before:bg-ok/60";
+
+  return (
+    <li className={`group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition before:absolute before:inset-y-0 before:left-0 before:w-[3px] hover:border-line-strong hover:bg-surface-2 ${accent}`}>
+      <div className="flex flex-1 flex-col gap-3 p-4 pl-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate font-semibold text-fg">
+              {/* Il link copre tutta la card; i link rapidi stanno sopra (z-10). */}
+              <Link href={projectHref(p.inv.name)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-info">
+                {p.inv.name}
+              </Link>
+            </h2>
+            <p className="truncate font-mono text-xs text-faint">{host ?? "senza URL"}</p>
+          </div>
+          <StatusPill level={p.level} />
+        </div>
+
+        {p.inv.description && <p className="line-clamp-1 text-sm text-muted sm:line-clamp-2">{p.inv.description}</p>}
+
+        <div className="mt-auto">
+          {top ? (
+            <p className="flex items-start gap-2 text-sm text-fg">
+              <StatusIcon level={top.level} className="mt-0.5 h-4 w-4" />
+              <span className="line-clamp-2">{top.title}</span>
+            </p>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <StatusIcon level="green" />
+              Tutti i controlli sono a posto
+            </p>
+          )}
+          {counts.length > 0 && (
+            <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-faint">
+              {counts.map(([l, n]) => (
+                <span key={l} className="inline-flex items-center gap-1">
+                  <span className={`h-1.5 w-1.5 rounded-full ${LEVEL_STYLE[l].bar}`} />
+                  {plural(n, LEVEL_PLURAL[l])}
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="relative z-10 flex items-center gap-1.5 border-t border-line px-4 py-2.5 pl-5">
+        <ExtButton href={p.inv.prodUrl}>Sito</ExtButton>
+        <ExtButton href={p.inv.repoUrl}>Repo</ExtButton>
+        <ExtButton href={p.inv.vercelUrl}>Vercel</ExtButton>
+        <span className="ml-auto hidden text-[11px] text-faint sm:inline">
+          {p.inv.versions.next ? `Next ${p.inv.versions.next.replace(/^[\^~]/, "")}` : ""}
+        </span>
+      </div>
+    </li>
   );
 }

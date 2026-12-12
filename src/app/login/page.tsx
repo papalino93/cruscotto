@@ -1,17 +1,32 @@
 import { login } from "@/app/actions";
+import { Logo } from "@/components/Nav";
+import { btn, field } from "@/components/ui";
+import { Footer } from "@/components/Footer";
 
-export const metadata = { title: "cruscotto — accesso" };
+export const metadata = { title: "Accesso" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ e?: string }> }) {
   const { e } = await searchParams;
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">cruscotto</h1>
-      <form action={login} className="flex flex-col gap-3">
-        <input name="password" type="password" autoFocus required placeholder="Password" className="rounded-lg border border-white/15 bg-white/5 px-3 py-2 outline-none focus:border-white/40" />
-        {e && <p className="text-sm text-red-300">Password errata.</p>}
-        <button className="rounded-lg bg-white px-3 py-2 font-medium text-black hover:bg-neutral-200">Entra</button>
-      </form>
+    <>
+    <main className="flex flex-1 items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center gap-3 text-center">
+          <Logo className="h-12 w-12" />
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">cruscotto</h1>
+            <p className="text-sm text-muted">Lo stato di tutti i tuoi progetti</p>
+          </div>
+        </div>
+        <form action={login} className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-5">
+          <label htmlFor="password" className="text-xs font-medium text-muted">Password</label>
+          <input id="password" name="password" type="password" autoFocus required autoComplete="current-password" aria-invalid={e ? true : undefined} aria-describedby={e ? "err" : undefined} className={field} />
+          {e && <p id="err" role="alert" className="text-sm text-bad">Password errata, riprova.</p>}
+          <button className={`${btn.primary} mt-1 w-full`}>Entra</button>
+        </form>
+      </div>
     </main>
+    <Footer />
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { q } from "./db";
 import { LEVEL_ORDER, worst, type Inventory, type Level } from "./types";
 
@@ -56,7 +57,10 @@ export async function getLatestRun() {
   return r[0] ?? null;
 }
 
-export async function getOverview(): Promise<Overview> {
+/** Una sola lettura per richiesta, anche se la chiamano layout e pagina. */
+export const getOverview = cache(loadOverview);
+
+async function loadOverview(): Promise<Overview> {
   const run = await getLatestRun();
   const empty: Overview = { run: null, projects: [], globals: [], counts: { red: 0, yellow: 0, blue: 0, green: 0 }, actions: [], mutedCount: 0 };
   if (!run) return empty;

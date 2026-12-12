@@ -61,7 +61,7 @@ export async function afterRun(args: Args): Promise<void> {
   if (fresh.length) {
     const lines = fresh.slice(0, 12).map((r) => `• <b>${esc(r.projectName)}</b>: ${esc(r.title)}${r.action ? `\n   <i>${esc(r.action.slice(0, 140))}</i>` : ""}`);
     const more = fresh.length > 12 ? `\n… e altri ${fresh.length - 12}` : "";
-    const ok = await sendTelegram(`🔴 <b>${fresh.length === 1 ? "Nuovo problema" : `${fresh.length} nuovi problemi`}</b>\n${lines.join("\n")}${more}\n\n<a href="${DASH()}">Apri il cruscotto</a>`);
+    const ok = await sendTelegram(`🔴 <b>${fresh.length === 1 ? "Nuovo problema" : `${fresh.length} nuovi problemi`}</b>\n${lines.join("\n")}${more}\n\n<a href="${DASH()}/problemi?livello=red">Apri i problemi</a>`);
     if (ok) {
       for (const r of fresh) {
         await q(`INSERT INTO notifications_sent (project_id, check_key, kind, level, message) VALUES ($1, $2, 'alert', 'red', $3)`, [
@@ -109,7 +109,7 @@ export async function sendDailySummary(opts: { staleHours: number | null }): Pro
   }
   if (reds.length) parts.push(`\n<b>Da sistemare</b>\n${reds.map((a) => `• <b>${esc(a.projectName)}</b>: ${esc(a.title)}`).join("\n")}`);
   if (expiring.length) parts.push(`\n<b>Scadenze in arrivo</b>\n${expiring.map((a) => `• ${esc(a.title)}`).join("\n")}`);
-  parts.push(`\n<a href="${DASH()}">Apri il cruscotto</a>`);
+  parts.push(`\n<a href="${DASH()}/problemi">Apri il cruscotto</a>`);
   const ok = await sendTelegram(parts.join("\n"));
   if (ok) await q(`INSERT INTO notifications_sent (check_key, kind, message) VALUES ('daily', 'daily', $1)`, [`${n("red")}/${n("yellow")}/${n("blue")}`]);
   return ok;

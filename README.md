@@ -11,6 +11,13 @@ Pannello personale che dice, per ognuno dei miei progetti Next.js su Vercel, **c
 2. **Pianificazione:** GitHub Actions (`.github/workflows/collect.yml`) chiama `/api/collect` ogni 30 minuti; il cron di Vercel (`/api/cron/daily`, 06:00 UTC) fa il giro completo e manda il riepilogo del mattino.
 3. **Avvisi** (`src/lib/notify.ts`): solo il cambiamento. Un rosso nuovo → un messaggio; quando sparisce → "risolto". Il registro è la tabella `notifications_sent`.
 
+## Pagine
+
+- **Progetti** (`/`): tutti i progetti con stato e link rapidi (sito, repo, Vercel). Una card porta al **dettaglio** (`/progetti/[nome]`): spiegazione in chiaro, problemi, salute degli ultimi 30 giorni, inventario.
+- **Problemi** (`/problemi`): tutto ciò che non è verde, filtrabile per gravità e progetto, raggruppabile per gravità o per progetto (filtri nell'indirizzo, quindi condivisibili).
+- **Dipendenze**, **Scadenze** (schede: in scadenza / senza data / non scadono; filtro per progetto), **Silenziati**.
+- In fondo a ogni pagina: versione e build in uso.
+
 ## Aggiungere un controllo
 
 Un file in `src/checks/` che esporta `run(ctx) → CheckResult[]` (`{ key, level, title, action, link }`), registrato in `src/checks/index.ts`. `ctx` offre dati già in cache per progetto (deploy, sito, package.json, alert Dependabot, PR…).

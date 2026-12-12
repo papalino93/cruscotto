@@ -4,11 +4,60 @@
   color-scheme: dark;
 }
 
+/* Design system: superfici scure a strati, testo in tre toni, colore solo per lo stato. */
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-bg: #0a0c0f;
+  --color-surface: #111418;
+  --color-surface-2: #171b20;
+  --color-surface-3: #1e232a;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.13);
+
+  --color-fg: #e8eaed;
+  --color-muted: #a9b0ba;
+  --color-faint: #7f8690;
+
+  --color-bad: #f87171;
+  --color-warn: #fbbf24;
+  --color-info: #60a5fa;
+  --color-ok: #34d399;
 }
 
 body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+}
+
+::selection {
+  background: rgb(96 165 250 / 0.35);
+}
+
+/* Focus visibile solo da tastiera, uguale ovunque. */
+:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Menu a tendina senza JS (<details>): niente triangolino. */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Barre di scorrimento discrete per le tabelle e le schede orizzontali. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
