@@ -19,6 +19,7 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
   const rows = await q<ExpRow>(`SELECT ${EXP_COLUMNS} FROM expirations ORDER BY expires_on NULLS LAST, id`);
   const projects = o.projects.filter((p) => p.id.startsWith("prj_"));
 
+  const flagged = rows.filter((r) => r.status);
   const dated = rows.filter((r) => !r.never && r.expires_on);
   const never = rows.filter((r) => r.never);
   const edit = sp.edit ? rows.find((r) => r.id === Number(sp.edit) && r.source === "manual") : undefined;
@@ -38,6 +39,25 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
         <p className="text-sm text-neutral-400">Chiavi, token, domini, abbonamenti. Soglie: 🔵 60 giorni · 🟡 30 · 🔴 7 e scadute. Salvate nel database, non nei repo.</p>
       </header>
       {sp.err && <p className="text-sm text-red-300">Indica una data oppure spunta “non scade”.</p>}
+
+      {flagged.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-lg font-medium">Chiavi con problemi ({flagged.length})</h2>
+          <ul className="flex flex-col gap-2">
+            {flagged.map((r) => (
+              <li key={r.id}>
+                <Card className={`p-3 text-sm ${r.status === "disattivata" ? "border-red-500/40" : "border-amber-400/40"}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span><Badge level={r.status === "disattivata" ? "red" : "yellow"}>{r.status === "disattivata" ? "disattivata" : "da verificare"}</Badge> <span className="ml-2 font-medium">{[r.project_name, r.service, r.env_var].filter(Boolean).join(" · ")}</span></span>
+                    <span className="flex gap-3 text-xs"><ExtLink href={r.renew_url}>Apri →</ExtLink><a href={`/scadenze?edit=${r.id}#form`} className="text-neutral-400 hover:text-white">Modifica</a></span>
+                  </div>
+                  {r.note && <p className="mt-1 text-xs text-neutral-400">{r.note}</p>}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-2 text-lg font-medium">Linea del tempo ({dated.length})</h2>
@@ -127,6 +147,13 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
             </label>
             <label className="flex flex-col gap-1 text-xs text-neutral-400">Link per rinnovarla
               <input name="renew_url" type="url" defaultValue={edit?.renew_url ?? ""} placeholder="https://…" className={input} />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-neutral-400">Stato noto della chiave
+              <select name="status" defaultValue={edit?.status ?? ""} className={input}>
+                <option value="">Nessuno (si guarda solo la data)</option>
+                <option value="da-verificare">Da verificare</option>
+                <option value="disattivata">Disattivata</option>
+              </select>
             </label>
             <label className="flex flex-col gap-1 text-xs text-neutral-400">Nota
               <input name="note" defaultValue={edit?.note ?? ""} className={input} />

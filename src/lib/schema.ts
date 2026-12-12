@@ -89,4 +89,5 @@ export const SCHEMA: string[] = [
     updated_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (source, ref)
   )`,
+  `ALTER TABLE expirations ADD COLUMN IF NOT EXISTS status text`,
 ];

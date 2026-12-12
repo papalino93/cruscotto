@@ -20,6 +20,8 @@ export interface ExpRow {
   renew_url: string | null;
   note: string | null;
   env_updated_at: string | null;
+  /** Stato noto della chiave: "disattivata" (🔴) o "da-verificare" (🟡). */
+  status: string | null;
 }
 
 /** Dati condivisi da tutti i progetti in un giro di raccolta. */

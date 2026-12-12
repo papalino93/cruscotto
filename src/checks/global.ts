@@ -27,7 +27,7 @@ async function syncAuto(autos: Auto[], now: Date): Promise<ExpRow[]> {
   }
   // Le scadenze automatiche non più presenti (token eliminato, dominio rimosso) spariscono.
   await q(`DELETE FROM expirations WHERE source = 'auto' AND updated_at < $1`, [now.toISOString()]);
-  return autos.map((a, i) => ({ id: -i - 1, source: "auto", project_id: null, project_name: null, env_var: null, never: false, env_updated_at: null, ...a }));
+  return autos.map((a, i) => ({ id: -i - 1, source: "auto", project_id: null, project_name: null, env_var: null, never: false, env_updated_at: null, status: null, ...a }));
 }
 
 /** Scadenze lette in automatico (token GitHub/Vercel, domini comprati su Vercel) + quelle globali inserite a mano. */
@@ -72,11 +72,21 @@ async function expiryChecks(g: GlobalCtx): Promise<CheckResult[]> {
   return [...autoRows, ...manualGlobal].map((r) => evalRow(r, g.shared.now)).filter((x): x is CheckResult => !!x);
 }
 
+/** Le chiavi Brevo scadono prima se restano 90 giorni senza utilizzo: non è misurabile, quindi un promemoria fisso. */
+function brevoNotice(): CheckResult {
+  return {
+    key: "notice:brevo-inactivity", level: "blue", rank: 0,
+    title: "Chiavi Brevo: scadono prima se restano 90 giorni senza utilizzo",
+    action: "Il cruscotto non può misurare l'uso. Controlla ogni tanto su Brevo (Logs) che ogni chiave abbia inviato qualcosa negli ultimi 90 giorni, soprattutto per i progetti che mandano poche email.",
+    link: "https://app.brevo.com/settings/keys/api",
+  };
+}
+
 export async function run(g: GlobalCtx): Promise<CheckResult[]> {
-  const out: CheckResult[] = [];
+  const out: CheckResult[] = [brevoNotice()];
 
   if (!hasGithubToken()) {
-    return [...(await expiryChecks(g)), {
+    return [...out, ...(await expiryChecks(g)), {
       key: "global:github-token", level: "red", rank: 2,
       title: "Token GitHub del cruscotto mancante",
       action: "Crea un token fine-grained di sola lettura e salvalo come GITHUB_TOKEN su Vercel: senza, i controlli GitHub sono spenti.",

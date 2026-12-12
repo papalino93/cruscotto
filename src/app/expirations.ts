@@ -19,22 +19,23 @@ export async function saveExpiration(formData: FormData) {
   const service = str(formData, "service");
   const renew = str(formData, "renew_url");
   const note = str(formData, "note");
-  if (!never && !date) redirect("/scadenze?err=data");
+  const status = str(formData, "status");
+  if (!never && !date && !status) redirect("/scadenze?err=data"); // serve una data, "non scade" oppure uno stato
   const expires = never ? null : date;
   if (id) {
     await q(
       `UPDATE expirations SET project_id = $2, project_name = $3, kind = $4, service = $5, env_var = $6, expires_on = $7::date, never = $8,
-         renew_url = $9, note = $10, env_updated_at = now(), updated_at = now() WHERE id = $1 AND source = 'manual'`,
-      [id, projectId, projectName, kind, service, envVar, expires, never, renew, note],
+         renew_url = $9, note = $10, status = $11, env_updated_at = now(), updated_at = now() WHERE id = $1 AND source = 'manual'`,
+      [id, projectId, projectName, kind, service, envVar, expires, never, renew, note, status],
     );
   } else {
     const ref = envVar ? `${projectName ?? "globale"}:${envVar}` : `m:${Date.now()}`;
     await q(
-      `INSERT INTO expirations (source, ref, project_id, project_name, kind, service, env_var, expires_on, never, renew_url, note, env_updated_at)
-       VALUES ('manual', $1, $2, $3, $4, $5, $6, $7::date, $8, $9, $10, now())
+      `INSERT INTO expirations (source, ref, project_id, project_name, kind, service, env_var, expires_on, never, renew_url, note, status, env_updated_at)
+       VALUES ('manual', $1, $2, $3, $4, $5, $6, $7::date, $8, $9, $10, $11, now())
        ON CONFLICT (source, ref) DO UPDATE SET project_id = $2, project_name = $3, kind = $4, service = $5, expires_on = $7::date, never = $8,
-         renew_url = $9, note = $10, env_updated_at = now(), updated_at = now()`,
-      [ref, projectId, projectName, kind, service, envVar, expires, never, renew, note],
+         renew_url = $9, note = $10, status = $11, env_updated_at = now(), updated_at = now()`,
+      [ref, projectId, projectName, kind, service, envVar, expires, never, renew, note, status],
     );
   }
   revalidatePath("/", "layout");
