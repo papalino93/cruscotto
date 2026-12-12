@@ -169,3 +169,17 @@ export function plural(n: number, [one, many]: [string, string]) {
 export function projectHref(name: string) {
   return `/progetti/${encodeURIComponent(name)}`;
 }
+
+export function Logo({ className = "h-6 w-6" }: { className?: string }) {
+  // Un quadrante: tre spicchi di stato e la lancetta.
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <rect width="24" height="24" rx="6" fill="#171b20" />
+      <path d="M5 15a7 7 0 0 1 3.2-5.9" stroke="#f87171" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      <path d="M10.2 8.3a7 7 0 0 1 3.6 0" stroke="#fbbf24" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      <path d="M15.8 9.1A7 7 0 0 1 19 15" stroke="#34d399" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      <path d="M12 15.5 15 11" stroke="#e8eaed" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="12" cy="15.5" r="1.6" fill="#e8eaed" />
+    </svg>
+  );
+}

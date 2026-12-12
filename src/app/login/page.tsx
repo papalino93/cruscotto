@@ -1,6 +1,5 @@
 import { login } from "@/app/actions";
-import { Logo } from "@/components/Nav";
-import { btn, field } from "@/components/ui";
+import { Logo, btn, field } from "@/components/ui";
 import { Footer } from "@/components/Footer";
 
 export const metadata = { title: "Accesso" };

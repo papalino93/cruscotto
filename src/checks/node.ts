@@ -3,7 +3,7 @@ import type { CheckResult } from "@/lib/types";
 import { parseVersion } from "@/lib/util";
 
 // Versioni Node a fine vita (EOL): Node 20 → 30/04/2026. Aggiornare questa soglia quando una LTS scade.
-const MIN_SUPPORTED_MAJOR = 22;
+export const MIN_SUPPORTED_MAJOR = 22;
 
 /** 🟡 Node del progetto Vercel deprecato · 🟡 pin a Node vecchio in package.json (engines). */
 export async function run(ctx: Ctx): Promise<CheckResult[]> {

@@ -10,7 +10,7 @@ export const metadata = { title: "Progetti" };
 
 export default async function Home() {
   const o = await getOverview();
-  const globalIssues = o.globals.filter((g) => g.level !== "green" && !g.muted);
+  const globalIssues = o.actions.filter((a) => !a.project_id); // già ordinati dal più grave
   const projCount = (l: Level) => o.projects.filter((p) => p.level === l).length;
 
   return (
@@ -47,7 +47,7 @@ export default async function Home() {
       )}
 
       {globalIssues.length > 0 && (
-        <Link href="/problemi?progetto=globale" className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm ring-1 ring-inset transition hover:brightness-125 ${LEVEL_STYLE[globalIssues[0].level].soft} ${LEVEL_STYLE[globalIssues[0].level].ring}`}>
+        <Link href="/problemi?progetto=_account" className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm ring-1 ring-inset transition hover:brightness-125 ${LEVEL_STYLE[globalIssues[0].level].soft} ${LEVEL_STYLE[globalIssues[0].level].ring}`}>
           <StatusIcon level={globalIssues[0].level} />
           <span className="min-w-0 flex-1 truncate">
             <span className="font-medium text-fg">Account e token: </span>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getOverview } from "@/lib/queries";
 import { parseVersion } from "@/lib/util";
 import { Card, Empty, PageHeader, projectHref } from "@/components/ui";
+import { MIN_SUPPORTED_MAJOR } from "@/checks/node";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dipendenze" };
@@ -42,7 +43,7 @@ export default async function DipendenzePage() {
   const latest = (k: string) => projects.map((p) => p.inv.latest[k]).find(Boolean) ?? null;
   const nodeOld = (v: string | null) => {
     const n = parseVersion(v);
-    return !!n && n[0] < 22;
+    return !!n && n[0] < MIN_SUPPORTED_MAJOR;
   };
 
   const rows = projects
@@ -65,7 +66,7 @@ export default async function DipendenzePage() {
         <li className="flex items-center gap-2"><span className={`rounded px-1.5 py-0.5 font-mono ${TONE.ok}`}>16.5.1</span>aggiornato</li>
         <li className="flex items-center gap-2"><span className={`rounded px-1.5 py-0.5 font-mono ${TONE.minor}`}>16.2.0</span>minor indietro</li>
         <li className="flex items-center gap-2"><span className={`rounded px-1.5 py-0.5 font-mono ${TONE.major}`}>14.2.3</span>major indietro</li>
-        <li className="flex items-center gap-2"><span className="rounded bg-bad/15 px-1.5 py-0.5 font-mono text-bad ring-1 ring-inset ring-bad/30">18.x</span>Node deprecato</li>
+        <li className="flex items-center gap-2"><span className={`rounded px-1.5 py-0.5 font-mono ${TONE.major}`}>18.x</span>Node a fine vita</li>
         <li className="flex items-center gap-2"><span className={`font-mono ${TONE.none}`}>—</span>non usato</li>
       </ul>
 
@@ -90,7 +91,7 @@ export default async function DipendenzePage() {
                 ))}
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-faint">Node</dt>
-                  <dd><span className={`rounded px-1.5 py-0.5 font-mono ${nodeOld(p.inv.nodeVersion) ? "bg-bad/15 text-bad ring-1 ring-inset ring-bad/30" : "text-muted"}`}>{p.inv.nodeVersion ?? "—"}</span></dd>
+                  <dd><span className={`rounded px-1.5 py-0.5 font-mono ${nodeOld(p.inv.nodeVersion) ? TONE.major : "text-muted"}`}>{p.inv.nodeVersion ?? "—"}</span></dd>
                 </div>
               </dl>
             </Card>
@@ -127,7 +128,7 @@ export default async function DipendenzePage() {
                     </td>
                   ))}
                   <td className="border-b border-line px-3 py-2.5 group-last:border-0 group-hover:bg-surface-2">
-                    <span className={`rounded px-1.5 py-0.5 font-mono text-xs ${nodeOld(p.inv.nodeVersion) ? "bg-bad/15 text-bad ring-1 ring-inset ring-bad/30" : "text-muted"}`}>{p.inv.nodeVersion ?? "—"}</span>
+                    <span className={`rounded px-1.5 py-0.5 font-mono text-xs ${nodeOld(p.inv.nodeVersion) ? TONE.major : "text-muted"}`}>{p.inv.nodeVersion ?? "—"}</span>
                   </td>
                 </tr>
               ))}

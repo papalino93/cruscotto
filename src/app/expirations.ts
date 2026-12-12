@@ -6,6 +6,14 @@ import { requireSession } from "./actions";
 
 const str = (f: FormData, k: string) => (String(f.get(k) ?? "").trim() || null);
 
+/** Torna a Scadenze mantenendo la scheda e il filtro per progetto da cui si era partiti. */
+function back(f: FormData, extra: Record<string, string> = {}): string {
+  const vista = str(f, "ret_vista");
+  const filtro = str(f, "ret_progetto");
+  const qs = new URLSearchParams({ ...(vista && vista !== "prossime" ? { vista } : {}), ...(filtro ? { progetto: filtro } : {}), ...extra }).toString();
+  return `/scadenze${qs ? `?${qs}` : ""}`;
+}
+
 export async function saveExpiration(formData: FormData) {
   await requireSession();
   await ensureSchema();
@@ -20,7 +28,13 @@ export async function saveExpiration(formData: FormData) {
   const renew = str(formData, "renew_url");
   const note = str(formData, "note");
   const status = str(formData, "status");
-  if (!never && !date && !status) redirect("/scadenze?err=data"); // serve una data, "non scade" oppure uno stato
+  if (!never && !date && !status) {
+    // Serve una data, "non scade" oppure uno stato. Si torna al modulo con quanto già scritto (e l'id, se era una modifica).
+    const keep: Record<string, string> = { err: "data" };
+    if (id) keep.edit = String(id);
+    for (const [k, v] of [["project", projectName], ["kind", kind], ["service", service], ["env_var", envVar], ["renew_url", renew], ["note", note]] as const) if (v) keep[`f_${k}`] = v;
+    redirect(`${back(formData, keep)}#form`);
+  }
   const expires = never ? null : date;
   if (id) {
     await q(
@@ -39,7 +53,7 @@ export async function saveExpiration(formData: FormData) {
     );
   }
   revalidatePath("/", "layout");
-  redirect("/scadenze");
+  redirect(back(formData));
 }
 
 export async function setNever(formData: FormData) {

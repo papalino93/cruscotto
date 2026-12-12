@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/Nav";
-import { btn } from "@/components/ui";
+import { Logo, btn } from "@/components/ui";
 
 export const metadata = { title: "Pagina non trovata" };
 

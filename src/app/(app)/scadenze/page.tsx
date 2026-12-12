@@ -12,10 +12,12 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Scadenze" };
 
 const KINDS = ["chiave", "dominio", "abbonamento", "piano free/trial", "token", "altro"];
-type SP = { edit?: string; progetto?: string; var?: string; err?: string; vista?: string; nuova?: string };
+type SP = { edit?: string; progetto?: string; var?: string; err?: string; vista?: string; nuova?: string; f_project?: string; f_kind?: string; f_service?: string; f_env_var?: string; f_renew_url?: string; f_note?: string };
 
-export default async function ScadenzePage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
+export default async function ScadenzePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const raw = await searchParams;
+  // Un parametro ripetuto arriva come array: si tiene il primo.
+  const sp = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])) as SP;
   const o = await getOverview();
   const rows = await q<ExpRow>(`SELECT ${EXP_COLUMNS} FROM expirations ORDER BY expires_on NULLS LAST, id`);
   const projects = o.projects.filter((p) => p.id.startsWith("prj_"));
@@ -77,25 +79,27 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
           {sp.err && <p role="alert" className="mb-4 rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">Indica una data, oppure spunta “Non scade”, oppure scegli uno stato.</p>}
           <form action={saveExpiration} className="grid gap-4 sm:grid-cols-2">
             {edit && <input type="hidden" name="id" value={edit.id} />}
+            <input type="hidden" name="ret_vista" value={tab} />
+            {filter && <input type="hidden" name="ret_progetto" value={filter} />}
             <Field label="Progetto">
-              <select name="project" defaultValue={edit?.project_name ?? sp.progetto ?? ""} className={field}>
+              <select name="project" defaultValue={sp.f_project ?? edit?.project_name ?? sp.progetto ?? ""} className={field}>
                 <option value="">Globale (nessun progetto)</option>
                 {projects.map((p) => <option key={p.id} value={p.inv.name}>{p.inv.name}</option>)}
               </select>
             </Field>
             <Field label="Tipo">
-              <select name="kind" defaultValue={edit?.kind ?? "chiave"} className={field}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
+              <select name="kind" defaultValue={sp.f_kind ?? edit?.kind ?? "chiave"} className={field}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select>
             </Field>
             <Field label="Servizio">
-              <input name="service" defaultValue={edit?.service ?? (sp.var ? servizio(sp.var) : "")} placeholder="es. Brevo" className={field} />
+              <input name="service" defaultValue={sp.f_service ?? edit?.service ?? (sp.var ? servizio(sp.var) : "")} placeholder="es. Brevo" className={field} />
             </Field>
             <Field label="Variabile collegata">
-              <input name="env_var" defaultValue={edit?.env_var ?? sp.var ?? ""} placeholder="es. BREVO_API_KEY" className={`${field} font-mono`} />
+              <input name="env_var" defaultValue={sp.f_env_var ?? edit?.env_var ?? sp.var ?? ""} placeholder="es. BREVO_API_KEY" className={`${field} font-mono`} />
             </Field>
             <div className="flex flex-col gap-1.5">
               <label htmlFor="expires_on" className="text-xs font-medium text-muted">Data di scadenza</label>
               <div className="flex flex-wrap items-center gap-4">
-                <input id="expires_on" name="expires_on" type="date" defaultValue={edit?.expires_on ?? ""} className={`${field} w-auto flex-1`} autoFocus={!!sp.var} />
+                <input id="expires_on" name="expires_on" type="date" defaultValue={edit?.expires_on ?? ""} className={`${field} w-auto flex-1`} autoFocus={!!sp.var || !!sp.err} />
                 <label className="flex items-center gap-2 text-sm text-fg">
                   <input name="never" type="checkbox" defaultChecked={edit?.never ?? false} className="h-4 w-4 accent-[#60a5fa]" /> Non scade
                 </label>
@@ -109,10 +113,10 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
               </select>
             </Field>
             <Field label="Link per rinnovarla">
-              <input name="renew_url" type="url" defaultValue={edit?.renew_url ?? ""} placeholder="https://…" className={field} />
+              <input name="renew_url" type="url" defaultValue={sp.f_renew_url ?? edit?.renew_url ?? ""} placeholder="https://…" className={field} />
             </Field>
             <Field label="Nota">
-              <input name="note" defaultValue={edit?.note ?? ""} placeholder="facoltativa" className={field} />
+              <input name="note" defaultValue={sp.f_note ?? edit?.note ?? ""} placeholder="facoltativa" className={field} />
             </Field>
             <div className="flex items-center gap-3 sm:col-span-2">
               <button className={btn.primary}>{edit ? "Salva modifiche" : "Aggiungi"}</button>

@@ -10,16 +10,22 @@ export const metadata = { title: "Problemi" };
 
 const OPEN: Level[] = ["red", "yellow", "blue"];
 type SP = { livello?: string; progetto?: string; per?: string };
+type RawSP = { [K in keyof SP]?: string | string[] };
+/** Valore del filtro "Account e token": col trattino basso iniziale non può essere il nome di un progetto Vercel. */
+const ACCOUNT = "_account";
+/** Un parametro ripetuto nell'indirizzo arriva come array: si tiene il primo. */
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-export default async function ProblemiPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const sp = await searchParams;
+export default async function ProblemiPage({ searchParams }: { searchParams: Promise<RawSP> }) {
+  const raw = await searchParams;
+  const sp: SP = { livello: [raw.livello ?? []].flat().join(","), progetto: one(raw.progetto), per: one(raw.per) };
   const o = await getOverview();
 
   const levels = (sp.livello ?? "").split(",").filter((l): l is Level => OPEN.includes(l as Level));
   const project = sp.progetto ?? "";
   const by = sp.per === "progetto" ? "progetto" : "gravita";
 
-  const matchProject = (a: (typeof o.actions)[number]) => !project || (project === "globale" ? !a.project_id : a.projectName === project);
+  const matchProject = (a: (typeof o.actions)[number]) => !project || (project === ACCOUNT ? !a.project_id : !!a.project_id && a.projectName === project);
   const forCounts = o.actions.filter(matchProject);
   const list = forCounts.filter((a) => !levels.length || levels.includes(a.level));
 
@@ -31,14 +37,14 @@ export default async function ProblemiPage({ searchParams }: { searchParams: Pro
   };
   const toggleLevel = (l: Level) => (levels.includes(l) ? levels.filter((x) => x !== l) : [...levels, l]).join(",");
 
-  const projectsWithIssues = [...new Set(o.actions.map((a) => (a.project_id ? a.projectName : "globale")))];
-  const hasGlobal = projectsWithIssues.includes("globale");
+  const projectsWithIssues = [...new Set(o.actions.map((a) => (a.project_id ? a.projectName : ACCOUNT)))];
+  const hasGlobal = projectsWithIssues.includes(ACCOUNT);
   const projectNames = o.projects.map((p) => p.inv.name).filter((n) => projectsWithIssues.includes(n));
 
   const groups: { key: string; title: React.ReactNode; items: typeof list }[] =
     by === "progetto"
-      ? [...new Set(list.map((a) => a.projectName))].map((name) => {
-          const items = list.filter((a) => a.projectName === name);
+      ? [...new Set(list.map((a) => (a.project_id ? a.projectName : ACCOUNT)))].map((name) => {
+          const items = list.filter((a) => (a.project_id ? a.projectName : ACCOUNT) === name);
           return {
             key: name,
             title: items[0].project_id ? <Link href={projectHref(name)} className="hover:text-fg">{name}</Link> : "Account e token",
@@ -83,7 +89,7 @@ export default async function ProblemiPage({ searchParams }: { searchParams: Pro
             {projectNames.map((n) => (
               <Chip key={n} href={href({ progetto: project === n ? "" : n })} on={project === n}>{n}</Chip>
             ))}
-            {hasGlobal && <Chip href={href({ progetto: project === "globale" ? "" : "globale" })} on={project === "globale"}>Account e token</Chip>}
+            {hasGlobal && <Chip href={href({ progetto: project === ACCOUNT ? "" : ACCOUNT })} on={project === ACCOUNT}>Account e token</Chip>}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
