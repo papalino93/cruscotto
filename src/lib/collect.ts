@@ -8,7 +8,7 @@ import { pool } from "./util";
 import { EXP_COLUMNS } from "./expiry";
 import { worst, type CheckResult, type Inventory } from "./types";
 import { afterRun } from "./notify";
-import { ANALYTICS_TTL_MS, analyticsEnabled, fetchAnalytics } from "./analytics";
+import { ANALYTICS_MANUAL_TTL_MS, ANALYTICS_TTL_MS, analyticsEnabled, fetchAnalytics } from "./analytics";
 import type { Analytics } from "./types";
 
 export interface CollectOutcome {
@@ -59,14 +59,18 @@ async function buildInventory(ctx: Ctx, analytics: Analytics | null): Promise<In
 }
 
 /**
- * Analytics del progetto: si riusano quelli dell'ultimo snapshot se recenti (< 3 ore) e senza errori,
- * altrimenti si rileggono da Vercel. "Aggiorna ora" li rilegge sempre.
+ * Analytics del progetto: si riusano quelli dell'ultimo snapshot se recenti (< 3 ore, < 10 minuti con
+ * "Aggiorna ora") e senza errori, altrimenti si rileggono da Vercel. Se la lettura fallisce ma c'erano
+ * dati buoni, si tengono quelli con l'errore accanto: la pagina li mostra come "non aggiornati".
  */
-async function analyticsFor(p: VProject, prev: Map<string, Analytics>, fresh: boolean, now: Date): Promise<Analytics> {
+async function analyticsFor(p: VProject, prev: Map<string, Analytics>, manual: boolean, now: Date): Promise<Analytics> {
   const old = prev.get(p.id);
   const enabled = analyticsEnabled(p);
-  if (!fresh && old && old.enabled === enabled && !old.error && now.getTime() - old.fetchedAt < ANALYTICS_TTL_MS) return old;
-  return fetchAnalytics(p, now);
+  const ttl = manual ? ANALYTICS_MANUAL_TTL_MS : ANALYTICS_TTL_MS;
+  if (old && old.enabled === enabled && !old.error && now.getTime() - old.fetchedAt < ttl) return old;
+  const next = await fetchAnalytics(p, now);
+  if (next.error && old?.enabled && old.daily) return { ...old, error: next.error };
+  return next;
 }
 
 async function runChecks(ctx: Ctx): Promise<CheckResult[]> {

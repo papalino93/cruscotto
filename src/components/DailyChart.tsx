@@ -78,7 +78,8 @@ export function DailyChart({ days, height = 160, label }: { days: Day[]; height?
               if (e.key === "Escape") setActive(null);
             }}
             onBlur={() => setActive(null)}
-            onPointerLeave={() => setActive(null)}
+            // Sul telefono il dito "esce" appena si solleva: lì il giorno resta selezionato finché non si tocca fuori.
+            onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
             className="flex items-end gap-[2px] rounded-md pt-4"
             style={{ height }}
           >
@@ -87,7 +88,7 @@ export function DailyChart({ days, height = 160, label }: { days: Day[]; height?
               const h = v ? Math.max(3, (v / step) * (height - 16)) : 0;
               const on = active === i;
               return (
-                <div key={d.day} onPointerEnter={() => setActive(i)} className="group relative flex h-full flex-1 items-end justify-center">
+                <div key={d.day} onPointerEnter={() => setActive(i)} onClick={() => setActive(i)} className="group relative flex h-full flex-1 items-end justify-center">
                   {/* area di passaggio = tutta la colonna, più grande della barra */}
                   <span
                     className={`block w-full max-w-6 rounded-t-[4px] transition-[filter,opacity] ${v ? "bg-viz" : "bg-line-strong"} ${active != null && !on ? "opacity-45" : ""} ${on ? "brightness-125" : ""}`}

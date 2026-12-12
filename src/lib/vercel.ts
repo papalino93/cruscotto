@@ -15,7 +15,7 @@ async function vget<T>(path: string, params: Record<string, string | number> = {
   const team = process.env.VERCEL_TEAM_ID;
   if (team) u.searchParams.set("teamId", team);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, String(v));
-  const r = await fetch(u, { headers: auth(), cache: "no-store" });
+  const r = await fetch(u, { headers: auth(), cache: "no-store", signal: AbortSignal.timeout(20_000) });
   if (!r.ok) throw new Error(`Vercel ${path} → ${r.status}`);
   return r.json() as Promise<T>;
 }

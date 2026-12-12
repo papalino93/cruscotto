@@ -7,6 +7,8 @@ const BASE = "https://api.vercel.com/v1/query/web-analytics/visits";
 const DAYS = 30;
 /** Gli analytics cambiano lentamente: nel giro ogni 30 minuti si rileggono al massimo ogni 3 ore. */
 export const ANALYTICS_TTL_MS = 3 * 3600_000;
+/** Con "Aggiorna ora" si rileggono se più vecchi di 10 minuti (evita di consumare il limite di richieste). */
+export const ANALYTICS_MANUAL_TTL_MS = 10 * 60_000;
 
 type Raw = Record<string, string | number> & { pageviews?: number; visitors?: number; timestamp?: string };
 
@@ -15,7 +17,7 @@ async function aget(path: "count" | "aggregate", params: Record<string, string>)
   const team = process.env.VERCEL_TEAM_ID;
   if (team) u.searchParams.set("teamId", team);
   for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
-  const r = await fetch(u, { headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` }, cache: "no-store" });
+  const r = await fetch(u, { headers: { Authorization: `Bearer ${process.env.VERCEL_TOKEN}` }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
   if (!r.ok) {
     const body = (await r.json().catch(() => null)) as { error?: { code?: string } } | null;
     throw new Error(body?.error?.code ?? `Web Analytics → ${r.status}`);
@@ -41,9 +43,9 @@ export async function fetchAnalytics(p: VProject, now = new Date()): Promise<Ana
   const since = day(new Date(now.getTime() - (DAYS - 1) * 86_400_000));
   const base = { projectId: p.id, since, until };
   try {
-    const [life, env, daily, pages, refs, countries, devices] = await Promise.all([
+    const [life, period, daily, pages, refs, countries, devices] = await Promise.all([
       aget("count", { projectId: p.id }),
-      aget("aggregate", { ...base, by: "environment" }),
+      aget("count", base),
       aget("aggregate", { ...base, by: "day" }),
       aget("aggregate", { ...base, by: "requestPath", limit: "8" }),
       aget("aggregate", { ...base, by: "referrerHostname", limit: "6" }),
@@ -53,15 +55,15 @@ export async function fetchAnalytics(p: VProject, now = new Date()): Promise<Ana
     // Giorni senza visite: l'API li omette, qui diventano zero (così il grafico ha sempre 30 colonne).
     const byDay = new Map((Array.isArray(daily.data) ? daily.data : []).map((r) => [String(r.timestamp ?? "").slice(0, 10), r]));
     const days = Array.from({ length: DAYS }, (_, i) => day(new Date(new Date(`${since}T00:00:00Z`).getTime() + i * 86_400_000)));
-    const prod = rows(env.data, "environment").find((r) => r.name === "production") ?? { pageviews: 0, visitors: 0 };
     const lt = Array.isArray(life.data) ? {} : life.data;
+    const pd = Array.isArray(period.data) ? {} : period.data;
     return {
       enabled: true,
       fetchedAt: now.getTime(),
       error: null,
       since,
       until,
-      period: { pageviews: prod.pageviews, visitors: prod.visitors },
+      period: { pageviews: num(pd.pageviews), visitors: num(pd.visitors) },
       lifetime: { pageviews: num(lt.pageviews), visitors: num(lt.visitors) },
       daily: days.map((d) => ({ day: d, pageviews: num(byDay.get(d)?.pageviews), visitors: num(byDay.get(d)?.visitors) })),
       pages: rows(pages.data, "requestPath"),
@@ -70,6 +72,7 @@ export async function fetchAnalytics(p: VProject, now = new Date()): Promise<Ana
       devices: rows(devices.data, "deviceType"),
     };
   } catch (e) {
-    return { enabled: true, fetchedAt: now.getTime(), error: e instanceof Error ? e.message : String(e) };
+    const msg = e instanceof Error ? (e.name === "TimeoutError" ? "timeout" : e.message) : String(e);
+    return { enabled: true, fetchedAt: now.getTime(), error: msg };
   }
 }

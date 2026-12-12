@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getOverview, type ProjectView } from "@/lib/queries";
 import type { Analytics } from "@/lib/types";
-import { Card, Empty, ExtButton, PageHeader, SectionTitle, projectHref } from "@/components/ui";
+import { Card, Empty, ExtButton, PageHeader, SectionTitle, StatusIcon, projectHref } from "@/components/ui";
 import { DailyChart } from "@/components/DailyChart";
 import { MiniBars, RankList, Trend } from "@/components/AnalyticsParts";
 import { countryName, fmtN, pageName, referrerName, weekTrend } from "@/lib/analytics-format";
@@ -15,21 +15,28 @@ type WithA = ProjectView & { a: Analytics };
 export default async function AnalyticsPage() {
   const o = await getOverview();
   const projects = o.projects.filter((p) => p.id.startsWith("prj_"));
-  const withData = projects.filter((p): p is WithA => !!p.inv.analytics?.enabled && !p.inv.analytics.error && !!p.inv.analytics.daily).map((p) => ({ ...p, a: p.inv.analytics! }));
-  const failed = projects.filter((p) => p.inv.analytics?.enabled && p.inv.analytics.error);
+  // Con dati (anche se l'ultima lettura è fallita: si mostrano quelli buoni precedenti, segnalati come non aggiornati).
+  const withData = projects.filter((p): p is WithA => !!p.inv.analytics?.enabled && !!p.inv.analytics.daily).map((p) => ({ ...p, a: p.inv.analytics! }));
+  const stale = withData.filter((p) => p.a.error);
+  const failed = projects.filter((p) => p.inv.analytics?.enabled && p.inv.analytics.error && !p.inv.analytics.daily);
   const disabled = projects.filter((p) => p.inv.analytics && !p.inv.analytics.enabled);
   const unknown = projects.filter((p) => !p.inv.analytics); // snapshot precedente agli analytics
 
   const sorted = [...withData].sort((x, y) => (y.a.period?.visitors ?? 0) - (x.a.period?.visitors ?? 0) || x.inv.name.localeCompare(y.inv.name));
   const totVisitors = withData.reduce((s, p) => s + (p.a.period?.visitors ?? 0), 0);
   const totViews = withData.reduce((s, p) => s + (p.a.period?.pageviews ?? 0), 0);
-  // Andamento complessivo: somma giorno per giorno (stessi 30 giorni per tutti i siti).
-  const days = withData[0]?.a.daily?.map((d, i) => ({
-    day: d.day,
-    pageviews: withData.reduce((s, p) => s + (p.a.daily?.[i]?.pageviews ?? 0), 0),
-    visitors: withData.reduce((s, p) => s + (p.a.daily?.[i]?.visitors ?? 0), 0),
-  })) ?? [];
-  const fetched = Math.max(0, ...withData.map((p) => p.a.fetchedAt));
+  // Andamento complessivo: somma per data. I siti con dati non aggiornati possono avere finestre diverse:
+  // si tiene la finestra di 30 giorni più recente.
+  const byDay = new Map<string, { day: string; pageviews: number; visitors: number }>();
+  for (const p of withData)
+    for (const d of p.a.daily ?? []) {
+      const cur = byDay.get(d.day) ?? { day: d.day, pageviews: 0, visitors: 0 };
+      cur.pageviews += d.pageviews;
+      cur.visitors += d.visitors;
+      byDay.set(d.day, cur);
+    }
+  const days = [...byDay.values()].sort((x, y) => x.day.localeCompare(y.day)).slice(-30);
+  const fetched = Math.max(0, ...withData.filter((p) => !p.a.error).map((p) => p.a.fetchedAt));
   const allRefs = merge(withData.flatMap((p) => p.a.referrers ?? []));
   const allCountries = merge(withData.flatMap((p) => p.a.countries ?? []));
 
@@ -37,7 +44,7 @@ export default async function AnalyticsPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Analytics"
-        subtitle={withData.length ? <>Ultimi 30 giorni, da Vercel Web Analytics · dati letti {ago(fetched)}</> : "Visite dei siti, da Vercel Web Analytics"}
+        subtitle={withData.length ? <>Ultimi 30 giorni, da Vercel Web Analytics{fetched > 0 && <> · dati letti {ago(fetched)}</>}</> : "Visite dei siti, da Vercel Web Analytics"}
       />
 
       {withData.length === 0 ? (
@@ -60,6 +67,16 @@ export default async function AnalyticsPage() {
 
           <section>
             <SectionTitle count={sorted.length}>Per sito</SectionTitle>
+            {stale.length > 0 && (
+              <p className="mb-3 flex items-start gap-2 text-xs text-muted">
+                <StatusIcon level="yellow" className="mt-px h-3.5 w-3.5" />
+                <span>
+                  Dati non aggiornati per {stale.map((p, i) => (
+                    <span key={p.id}>{i > 0 && ", "}<Link href={`${projectHref(p.inv.name)}#analytics`} className="text-fg underline decoration-line-strong underline-offset-2 hover:decoration-fg">{p.inv.name}</Link> (di {ago(p.a.fetchedAt)})</span>
+                  ))}: l&apos;ultima lettura non è riuscita, riprovo al prossimo controllo.
+                </span>
+              </p>
+            )}
             {/* Telefono: una card per sito */}
             <ul className="flex flex-col gap-3 md:hidden">
               {sorted.map((p) => {
@@ -90,7 +107,7 @@ export default async function AnalyticsPage() {
                     <th scope="col" className="px-4 py-3 text-left font-medium">Sito</th>
                     <th scope="col" className="px-3 py-3 text-right font-medium">Visitatori</th>
                     <th scope="col" className="px-3 py-3 text-right font-medium">Visualizzazioni</th>
-                    <th scope="col" className="px-3 py-3 text-right font-medium" title="Visualizzazioni: ultimi 7 giorni rispetto ai 7 precedenti">7 giorni</th>
+                    <th scope="col" className="px-3 py-3 text-right font-medium" title="Visualizzazioni: ultimi 7 giorni completi rispetto ai 7 precedenti">7 giorni</th>
                     <th scope="col" className="px-3 py-3 text-left font-medium">Andamento</th>
                     <th scope="col" className="px-4 py-3 text-left font-medium">Pagina più vista</th>
                   </tr>

@@ -172,9 +172,17 @@ export default async function ProjectPage({ params }: { params: Promise<{ name: 
 function AnalyticsSection({ a, vercelUrl, name }: { a: Analytics | null | undefined; vercelUrl: string; name: string }) {
   if (a === undefined) return null; // snapshot precedente agli analytics: niente da dire
   const t = weekTrend(a);
+  // Lettura fallita ma con dati buoni dell'ultima volta: si mostrano quelli, con un avviso.
+  const stale = !!a?.enabled && !!a.error && !!a.daily;
+  const staleNote = stale && (
+    <p className="flex items-start gap-2 text-xs text-muted">
+      <StatusIcon level="yellow" className="mt-px h-3.5 w-3.5" />
+      <span>Dati di {ago(a.fetchedAt)}: l&apos;ultimo aggiornamento non è riuscito ({a.error}). Riprovo al prossimo controllo.</span>
+    </p>
+  );
   return (
     <section id="analytics" className="scroll-mt-20">
-      <SectionTitle right={a?.enabled && !a.error ? <span className="text-xs text-faint">ultimi 30 giorni · letti {ago(a.fetchedAt)}</span> : undefined}>
+      <SectionTitle right={a?.enabled && a.daily ? <span className="text-xs text-faint">ultimi 30 giorni · letti {ago(a.fetchedAt)}</span> : undefined}>
         <svg viewBox="0 0 16 16" className="h-4 w-4 text-viz" aria-hidden><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         Visite
       </SectionTitle>
@@ -183,19 +191,23 @@ function AnalyticsSection({ a, vercelUrl, name }: { a: Analytics | null | undefi
           <p>Web Analytics non è attivo su questo sito: attivalo su Vercel e aggiungi <code className="rounded bg-surface-3 px-1 font-mono text-xs text-fg">&lt;Analytics /&gt;</code> nel layout.</p>
           <ExtButton href={`${vercelUrl}/analytics`} className="self-start sm:self-auto">Attiva su Vercel</ExtButton>
         </Card>
-      ) : a.error ? (
+      ) : a.error && !a.daily ? (
         <Card className="p-4 text-sm text-muted">Non sono riuscito a leggere gli analytics ({a.error}). Riprovo al prossimo controllo.</Card>
       ) : !a.period?.pageviews ? (
-        <Card className="p-4 text-sm text-muted">
-          Nessuna visita negli ultimi 30 giorni.
-          {a.lifetime?.pageviews ? <> Da quando gli analytics sono attivi: {fmtN(a.lifetime.pageviews)} visualizzazioni di {fmtN(a.lifetime.visitors)} visitatori.</> : null}
+        <Card className="flex flex-col gap-3 p-4 text-sm text-muted">
+          <p>
+            Nessuna visita negli ultimi 30 giorni.
+            {a.lifetime?.pageviews ? <> Da quando gli analytics sono attivi: {fmtN(a.lifetime.pageviews)} visualizzazioni di {fmtN(a.lifetime.visitors)} visitatori.</> : null}
+          </p>
+          {staleNote}
         </Card>
       ) : (
         <Card className="flex flex-col gap-6 p-4 sm:p-5">
+          {staleNote}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Num label="Visitatori" value={fmtN(a.period?.visitors ?? 0)} />
             <Num label="Visualizzazioni" value={fmtN(a.period?.pageviews ?? 0)} />
-            <Num label="Ultimi 7 giorni" value={fmtN(t?.last ?? 0)} extra={<Trend pct={t?.pct} />} hint="visualizzazioni" />
+            <Num label="Ultimi 7 giorni" value={fmtN(t?.last ?? 0)} extra={<Trend pct={t?.pct} />} hint="visualizzazioni, fino a ieri" />
             <Num label="Da sempre" value={fmtN(a.lifetime?.pageviews ?? 0)} hint={`${fmtN(a.lifetime?.visitors ?? 0)} visitatori`} />
           </div>
           {a.daily && <DailyChart days={a.daily} label={`Visite di ${name}`} />}

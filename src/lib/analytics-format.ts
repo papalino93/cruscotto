@@ -49,14 +49,15 @@ export function ranked(rows: AnalyticsRow[] | undefined): AnalyticsRow[] {
 }
 
 /**
- * Ultimi 7 giorni contro i 7 precedenti (visualizzazioni). `pct` è null se non c'è un confronto sensato:
+ * Ultimi 7 giorni completi (fino a ieri) contro i 7 precedenti (visualizzazioni). `pct` è null se non c'è un confronto sensato:
  * con meno di 20 visualizzazioni nelle due settimane la percentuale sarebbe solo rumore (3 → 0 = "-100%").
  */
 export function weekTrend(a: Analytics | null | undefined): { last: number; prev: number; pct: number | null } | null {
   const d = a?.daily;
-  if (!d || d.length < 14) return null;
+  // Solo giorni completi: l'ultimo (oggi) è parziale e falserebbe il confronto.
+  if (!d || d.length < 15) return null;
   const sum = (xs: typeof d) => xs.reduce((s, x) => s + x.pageviews, 0);
-  const last = sum(d.slice(-7));
-  const prev = sum(d.slice(-14, -7));
+  const last = sum(d.slice(-8, -1));
+  const prev = sum(d.slice(-15, -8));
   return { last, prev, pct: prev > 0 && last + prev >= 20 ? Math.round(((last - prev) / prev) * 100) : null };
 }
