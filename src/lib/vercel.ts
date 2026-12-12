@@ -29,6 +29,7 @@ export interface VProject {
   link?: { type?: string; org?: string; repo?: string; productionBranch?: string };
   targets?: { production?: { alias?: string[]; url?: string; readyState?: string; createdAt?: number } };
   ssoProtection?: { deploymentType?: string } | null;
+  webAnalytics?: { id?: string; enabledAt?: number; hasData?: boolean } | null;
 }
 
 export async function listProjects(): Promise<VProject[]> {

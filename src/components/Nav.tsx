@@ -20,6 +20,7 @@ export function Nav({ problems, problemsTone }: { problems: number; problemsTone
   const items: Item[] = [
     { href: "/", label: "Progetti", short: "Progetti", icon: I("M3.5 3.5h5v5h-5zM11.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z") },
     { href: "/problemi", label: "Problemi", short: "Problemi", icon: I("M10 3 17.5 16h-15L10 3ZM10 8.5v3.5M10 14.2v.1"), badge: problems, tone: problemsTone },
+    { href: "/analytics", label: "Analytics", short: "Visite", icon: I("M3 16.5h14M5.5 13.5v-4M10 13.5V5M14.5 13.5V8") },
     { href: "/dipendenze", label: "Dipendenze", short: "Dipend.", icon: I("M10 2.5 16.5 6v8L10 17.5 3.5 14V6L10 2.5ZM3.5 6 10 9.5 16.5 6M10 9.5v8") },
     { href: "/scadenze", label: "Scadenze", short: "Scadenze", icon: I("M4 5h12v11.5H4zM4 8.5h12M7 3v3M13 3v3") },
     { href: "/silenzia", label: "Silenziati", short: "Silenziati", icon: I("M10 3a4.5 4.5 0 0 0-4.5 4.5v3L4 13.5h12l-1.5-3v-3A4.5 4.5 0 0 0 10 3ZM8.2 16a1.9 1.9 0 0 0 3.6 0M3 3l14 14") },
@@ -57,7 +58,7 @@ export function Nav({ problems, problemsTone }: { problems: number; problemsTone
       </header>
 
       <nav aria-label="Principale" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
-        <ul className="mx-auto grid max-w-lg grid-cols-5">
+        <ul className="mx-auto grid max-w-xl grid-cols-6">
           {items.map((it) => {
             const on = active(it.href);
             return (
@@ -66,9 +67,9 @@ export function Nav({ problems, problemsTone }: { problems: number; problemsTone
                   href={it.href}
                   aria-current={on ? "page" : undefined}
                   aria-label={it.badge ? `${it.label}, ${it.badge} aperti` : it.label}
-                  className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${on ? "text-fg" : "text-faint active:text-fg"}`}
+                  className={`relative flex h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-medium tracking-tight transition ${on ? "text-fg" : "text-faint active:text-fg"}`}
                 >
-                  {on && <span className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-fg" />}
+                  {on && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-fg" />}
                   <span className="relative">
                     {it.icon}
                     {!!it.badge && (

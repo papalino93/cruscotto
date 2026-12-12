@@ -6,6 +6,10 @@ import { Card, ExtButton, ExtLink, LEVEL_PLURAL, LEVEL_STYLE, PageHeader, Sectio
 import { Bars, Spark, UptimeStrip } from "@/components/Spark";
 import { ProblemRow } from "@/components/ProblemRow";
 import { ago, fmtDate, fmtDateTime, fmtMs } from "@/lib/format";
+import { DailyChart } from "@/components/DailyChart";
+import { RankList, Trend } from "@/components/AnalyticsParts";
+import { countryName, deviceName, fmtN, pageName, referrerName, weekTrend } from "@/lib/analytics-format";
+import type { Analytics } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -107,6 +111,8 @@ export default async function ProjectPage({ params }: { params: Promise<{ name: 
             );
           })}
 
+          <AnalyticsSection a={inv.analytics} vercelUrl={inv.vercelUrl} name={inv.name} />
+
           {ok.length > 0 && (
             <details className="group">
               <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted hover:text-fg">
@@ -159,6 +165,58 @@ export default async function ProjectPage({ params }: { params: Promise<{ name: 
           </Card>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function AnalyticsSection({ a, vercelUrl, name }: { a: Analytics | null | undefined; vercelUrl: string; name: string }) {
+  if (a === undefined) return null; // snapshot precedente agli analytics: niente da dire
+  const t = weekTrend(a);
+  return (
+    <section id="analytics" className="scroll-mt-20">
+      <SectionTitle right={a?.enabled && !a.error ? <span className="text-xs text-faint">ultimi 30 giorni · letti {ago(a.fetchedAt)}</span> : undefined}>
+        <svg viewBox="0 0 16 16" className="h-4 w-4 text-viz" aria-hidden><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        Visite
+      </SectionTitle>
+      {!a || !a.enabled ? (
+        <Card className="flex flex-col gap-3 p-4 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>Web Analytics non è attivo su questo sito: attivalo su Vercel e aggiungi <code className="rounded bg-surface-3 px-1 font-mono text-xs text-fg">&lt;Analytics /&gt;</code> nel layout.</p>
+          <ExtButton href={`${vercelUrl}/analytics`} className="self-start sm:self-auto">Attiva su Vercel</ExtButton>
+        </Card>
+      ) : a.error ? (
+        <Card className="p-4 text-sm text-muted">Non sono riuscito a leggere gli analytics ({a.error}). Riprovo al prossimo controllo.</Card>
+      ) : !a.period?.pageviews ? (
+        <Card className="p-4 text-sm text-muted">
+          Nessuna visita negli ultimi 30 giorni.
+          {a.lifetime?.pageviews ? <> Da quando gli analytics sono attivi: {fmtN(a.lifetime.pageviews)} visualizzazioni di {fmtN(a.lifetime.visitors)} visitatori.</> : null}
+        </Card>
+      ) : (
+        <Card className="flex flex-col gap-6 p-4 sm:p-5">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Num label="Visitatori" value={fmtN(a.period?.visitors ?? 0)} />
+            <Num label="Visualizzazioni" value={fmtN(a.period?.pageviews ?? 0)} />
+            <Num label="Ultimi 7 giorni" value={fmtN(t?.last ?? 0)} extra={<Trend pct={t?.pct} />} hint="visualizzazioni" />
+            <Num label="Da sempre" value={fmtN(a.lifetime?.pageviews ?? 0)} hint={`${fmtN(a.lifetime?.visitors ?? 0)} visitatori`} />
+          </div>
+          {a.daily && <DailyChart days={a.daily} label={`Visite di ${name}`} />}
+          <div className="grid gap-6 sm:grid-cols-2">
+            <RankList title="Pagine più viste" rows={a.pages} name={pageName} />
+            <RankList title="Da dove arrivano" rows={a.referrers} name={referrerName} />
+            <RankList title="Paesi" rows={a.countries} name={countryName} />
+            <RankList title="Dispositivi" rows={a.devices} name={deviceName} />
+          </div>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+function Num({ label, value, hint, extra }: { label: string; value: string; hint?: string; extra?: React.ReactNode }) {
+  return (
+    <div>
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-0.5 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums text-fg">{value}</span>{extra}</p>
+      {hint && <p className="text-[11px] text-faint">{hint}</p>}
     </div>
   );
 }

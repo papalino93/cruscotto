@@ -51,4 +51,32 @@ export interface Inventory {
   siteMs: number | null;
   vercelUrl: string;
   repoUrl: string | null;
+  /** Vercel Web Analytics (assente negli snapshot precedenti alla v0.3). */
+  analytics?: Analytics | null;
+}
+
+export interface AnalyticsRow {
+  name: string;
+  pageviews: number;
+  visitors: number;
+}
+
+export interface Analytics {
+  /** Web Analytics attivo sul progetto Vercel. */
+  enabled: boolean;
+  /** Quando sono stati letti i dati (ms). */
+  fetchedAt: number;
+  error?: string | null;
+  /** Finestra dei dati: ultimi 30 giorni (YYYY-MM-DD, UTC). */
+  since?: string;
+  until?: string;
+  /** Totali dei 30 giorni (visitatori unici sull'intero periodo). */
+  period?: { pageviews: number; visitors: number };
+  /** Totali da quando Web Analytics è attivo. */
+  lifetime?: { pageviews: number; visitors: number };
+  daily?: { day: string; pageviews: number; visitors: number }[];
+  pages?: AnalyticsRow[];
+  referrers?: AnalyticsRow[];
+  countries?: AnalyticsRow[];
+  devices?: AnalyticsRow[];
 }

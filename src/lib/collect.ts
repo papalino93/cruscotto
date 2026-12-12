@@ -8,6 +8,8 @@ import { pool } from "./util";
 import { EXP_COLUMNS } from "./expiry";
 import { worst, type CheckResult, type Inventory } from "./types";
 import { afterRun } from "./notify";
+import { ANALYTICS_TTL_MS, analyticsEnabled, fetchAnalytics } from "./analytics";
+import type { Analytics } from "./types";
 
 export interface CollectOutcome {
   skipped?: boolean;
@@ -17,7 +19,7 @@ export interface CollectOutcome {
   counts?: Record<string, number>;
 }
 
-async function buildInventory(ctx: Ctx): Promise<Inventory> {
+async function buildInventory(ctx: Ctx, analytics: Analytics | null): Promise<Inventory> {
   const [deps, domains, envs, commit, repo, pkg, site] = await Promise.all([
     ctx.deployments().catch(() => []),
     ctx.customDomains().catch(() => []),
@@ -52,7 +54,19 @@ async function buildInventory(ctx: Ctx): Promise<Inventory> {
     siteMs: site && !site.error && site.status === 200 ? site.ms : null,
     vercelUrl: ctx.vercelUrl,
     repoUrl: ctx.repoUrl,
+    analytics,
   };
+}
+
+/**
+ * Analytics del progetto: si riusano quelli dell'ultimo snapshot se recenti (< 3 ore) e senza errori,
+ * altrimenti si rileggono da Vercel. "Aggiorna ora" li rilegge sempre.
+ */
+async function analyticsFor(p: VProject, prev: Map<string, Analytics>, fresh: boolean, now: Date): Promise<Analytics> {
+  const old = prev.get(p.id);
+  const enabled = analyticsEnabled(p);
+  if (!fresh && old && old.enabled === enabled && !old.error && now.getTime() - old.fetchedAt < ANALYTICS_TTL_MS) return old;
+  return fetchAnalytics(p, now);
 }
 
 async function runChecks(ctx: Ctx): Promise<CheckResult[]> {
@@ -100,6 +114,14 @@ export async function collectAll(opts: { trigger: string; probeUrl?: string }): 
     const expirations = await q<ExpRow>(`SELECT ${EXP_COLUMNS} FROM expirations`);
     const shared: RunShared = { now: new Date(), expirations };
     const projects = await listProjects();
+    const prevAnalytics = new Map(
+      (
+        await q<{ project_id: string; a: Analytics | null }>(
+          `SELECT DISTINCT ON (project_id) project_id, inventory->'analytics' AS a FROM snapshots
+           WHERE taken_at > now() - interval '1 day' ORDER BY project_id, taken_at DESC`,
+        )
+      ).filter((r) => r.a).map((r) => [r.project_id, r.a!]),
+    );
 
     const targets: { p: VProject; probeUrl?: string }[] = projects.map((p) => ({ p }));
     if (opts.probeUrl) {
@@ -112,7 +134,8 @@ export async function collectAll(opts: { trigger: string; probeUrl?: string }): 
     const counts: Record<string, number> = { red: 0, yellow: 0, blue: 0, green: 0 };
     await pool(targets, 4, async ({ p, probeUrl }) => {
       const ctx = buildCtx(p, shared, { probeUrl });
-      const [inv, results] = await Promise.all([buildInventory(ctx), runChecks(ctx)]);
+      const analytics = ctx.isProbe ? null : await analyticsFor(p, prevAnalytics, opts.trigger === "manuale", shared.now);
+      const [inv, results] = await Promise.all([buildInventory(ctx, analytics), runChecks(ctx)]);
       const level = worst(results.map((r) => r.level));
       counts[level]++;
       if (!ctx.isProbe) {

@@ -2,7 +2,7 @@
 
 export function Spark({ values, height = 56, color = "#60a5fa", label }: { values: (number | null)[]; height?: number; color?: string; label?: string }) {
   const pts = values.map((v, i) => (v == null ? null : ([i, v] as const))).filter((x): x is readonly [number, number] => x !== null);
-  if (pts.length < 2) return <p className="py-3 text-xs text-faint">Dati insufficienti: servono altri controlli.</p>;
+  if (pts.length < 5) return <p className="py-3 text-xs text-faint">Dati insufficienti: servono altri controlli.</p>;
   const w = 300;
   const max = Math.max(...pts.map((p) => p[1]));
   const min = Math.min(0, ...pts.map((p) => p[1]));

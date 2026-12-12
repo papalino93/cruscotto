@@ -4,6 +4,7 @@ import { LEVEL_LABEL, type Level } from "@/lib/types";
 import { Empty, ExtButton, LEVEL_PLURAL, LEVEL_STYLE, LEVELS, PageHeader, StatusIcon, StatusPill, plural, projectHref } from "@/components/ui";
 import { RefreshButton } from "@/components/RefreshButton";
 import { ago } from "@/lib/format";
+import { fmtShort } from "@/lib/analytics-format";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Progetti" };
@@ -126,9 +127,17 @@ function ProjectCard({ p }: { p: ProjectView }) {
         <ExtButton href={p.inv.prodUrl}>Sito</ExtButton>
         <ExtButton href={p.inv.repoUrl}>Repo</ExtButton>
         <ExtButton href={p.inv.vercelUrl}>Vercel</ExtButton>
-        <span className="ml-auto hidden text-[11px] text-faint sm:inline">
-          {p.inv.versions.next ? `Next ${p.inv.versions.next.replace(/^[\^~]/, "")}` : ""}
-        </span>
+        {p.inv.analytics?.enabled && !p.inv.analytics.error && p.inv.analytics.period ? (
+          <Link href={`${projectHref(p.inv.name)}#analytics`} className="ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 text-[11px] text-muted hover:text-fg" title="Visitatori negli ultimi 30 giorni">
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-viz" aria-hidden><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+            <span className="tabular-nums">{fmtShort(p.inv.analytics.period.visitors)}</span>
+            <span className="hidden sm:inline">visitatori</span>
+          </Link>
+        ) : (
+          <span className="ml-auto hidden text-[11px] text-faint sm:inline">
+            {p.inv.versions.next ? `Next ${p.inv.versions.next.replace(/^[\^~]/, "")}` : ""}
+          </span>
+        )}
       </div>
     </li>
   );
