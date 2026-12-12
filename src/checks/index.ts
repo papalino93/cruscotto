@@ -1,0 +1,23 @@
+import type { Ctx } from "@/lib/context";
+import type { CheckResult } from "@/lib/types";
+import * as deploy from "./deploy";
+import * as site from "./site";
+import * as vulnsHigh from "./vulns-high";
+import * as ci from "./ci";
+import * as domains from "./domains";
+import * as link from "./link";
+
+export interface Check {
+  id: string;
+  run: (ctx: Ctx) => Promise<CheckResult[]>;
+}
+
+/** Aggiungere un controllo = aggiungere un file in src/checks e registrarlo qui. */
+export const CHECKS: Check[] = [
+  { id: "deploy", run: deploy.run },
+  { id: "site", run: site.run },
+  { id: "vulns-high", run: vulnsHigh.run },
+  { id: "ci", run: ci.run },
+  { id: "domains", run: domains.run },
+  { id: "link", run: link.run },
+];
