@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { ResultRow } from "@/lib/queries";
-import { LEVEL_LABEL } from "@/lib/types";
+import { LEVEL_LABEL, type Inventory } from "@/lib/types";
+import { buildPrompt } from "@/lib/prompt";
 import { ExtLink, StatusIcon, projectHref } from "./ui";
 import { MuteButton } from "./MuteButton";
+import { PromptButton } from "./PromptButton";
 
 /**
  * I controlli sulle scadenze rimandano a una pagina interna: si atterra nel punto giusto
@@ -20,7 +22,7 @@ function ActionLink({ r, projectName }: { r: ResultRow; projectName?: string }) 
 }
 
 /** Una riga problema: icona di stato, cosa succede, cosa fare, link e "silenzia". */
-export function ProblemRow({ r, projectName, showProject = true }: { r: ResultRow; projectName?: string; showProject?: boolean }) {
+export function ProblemRow({ r, projectName, inv = null, showProject = true }: { r: ResultRow; projectName?: string; inv?: Inventory | null; showProject?: boolean }) {
   return (
     <li className="flex gap-3 px-4 py-3.5">
       <StatusIcon level={r.level} className="mt-0.5 h-[18px] w-[18px]" title={LEVEL_LABEL[r.level]} />
@@ -40,6 +42,7 @@ export function ProblemRow({ r, projectName, showProject = true }: { r: ResultRo
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <ActionLink r={r} projectName={projectName} />
             <MuteButton projectId={r.project_id} checkKey={r.check_key} align="left" />
+            <PromptButton prompt={buildPrompt(r, inv)} />
           </div>
         )}
       </div>

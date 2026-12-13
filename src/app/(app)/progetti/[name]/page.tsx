@@ -104,7 +104,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ name: 
                 </SectionTitle>
                 <Card>
                   <ul className="divide-y divide-line">
-                    {rs.map((r) => <ProblemRow key={r.id} r={r} projectName={inv.name} showProject={false} />)}
+                    {rs.map((r) => <ProblemRow key={r.id} r={r} projectName={inv.name} inv={inv} showProject={false} />)}
                   </ul>
                 </Card>
               </section>

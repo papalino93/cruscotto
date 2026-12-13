@@ -21,6 +21,7 @@ export default async function ProblemiPage({ searchParams }: { searchParams: Pro
   const sp: SP = { livello: [raw.livello ?? []].flat().join(","), progetto: one(raw.progetto), per: one(raw.per) };
   const o = await getOverview();
 
+  const invById = new Map(o.projects.map((p) => [p.id, p.inv]));
   const levels = (sp.livello ?? "").split(",").filter((l): l is Level => OPEN.includes(l as Level));
   const project = sp.progetto ?? "";
   const by = sp.per === "progetto" ? "progetto" : "gravita";
@@ -110,7 +111,7 @@ export default async function ProblemiPage({ searchParams }: { searchParams: Pro
             <Card>
               <ul className="divide-y divide-line">
                 {g.items.map((a) => (
-                  <ProblemRow key={a.id} r={a} projectName={a.projectName} showProject={by === "gravita"} />
+                  <ProblemRow key={a.id} r={a} projectName={a.projectName} inv={invById.get(a.project_id ?? "") ?? null} showProject={by === "gravita"} />
                 ))}
               </ul>
             </Card>
