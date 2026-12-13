@@ -32,7 +32,7 @@ export default async function Home() {
                   <StatusIcon level={l} className="h-3.5 w-3.5" />
                   {LEVEL_LABEL[l]}
                 </span>
-                <span className={`mt-1 block text-3xl font-semibold tabular-nums ${n && l !== "green" ? LEVEL_STYLE[l].text : "text-fg"}`}>{n}</span>
+                <span className={`mt-1 block font-display text-3xl font-bold tabular-nums ${n && l !== "green" ? LEVEL_STYLE[l].text : "text-fg"}`}>{n}</span>
                 <span className="text-xs text-faint">{n === 1 ? "progetto" : "progetti"}</span>
               </>
             );

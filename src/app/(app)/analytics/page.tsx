@@ -183,7 +183,7 @@ function Stat({ label, value, hint, className = "" }: { label: string; value: st
   return (
     <div className={`bg-surface p-4 ${className}`}>
       <span className="text-xs font-medium text-muted">{label}</span>
-      <span className="mt-1 block text-3xl font-semibold tabular-nums text-fg">{value}</span>
+      <span className="mt-1 block font-display text-3xl font-bold tabular-nums text-fg">{value}</span>
       <span className="text-xs text-faint">{hint}</span>
     </div>
   );

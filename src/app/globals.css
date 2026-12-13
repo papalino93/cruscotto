@@ -6,8 +6,9 @@
 
 /* Design system: superfici scure a strati, testo in tre toni, colore solo per lo stato. */
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-open-sans), system-ui, sans-serif;
+  --font-display: var(--font-montserrat), var(--font-open-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-bg: #0a0c0f;
   --color-surface: #111418;
@@ -30,8 +31,16 @@
 }
 
 body {
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  font-feature-settings: "cv11", "ss01";
+  font-family: var(--font-sans);
+}
+
+/* Titoli e sottotitoli in Montserrat (brand book); i testi restano in Open Sans. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
 }
 
 ::selection {

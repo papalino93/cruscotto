@@ -7,7 +7,7 @@ export function RankList({ title, rows, name, empty = "Nessun dato nel periodo."
   const max = Math.max(1, ...list.map((r) => r.visitors));
   return (
     <div className="min-w-0">
-      <h3 className="mb-2 flex items-baseline justify-between text-xs font-medium text-muted">
+      <h3 className="mb-2 flex items-baseline justify-between text-xs font-semibold text-muted">
         {title}
         <span className="text-[10px] font-normal text-faint">visitatori</span>
       </h3>

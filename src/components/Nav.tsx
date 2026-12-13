@@ -31,7 +31,7 @@ export function Nav({ problems, problemsTone }: { problems: number; problemsTone
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-bg/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4">
-          <Link href="/" className="flex shrink-0 items-center gap-2 py-3 font-semibold tracking-tight text-fg">
+          <Link href="/" className="flex shrink-0 items-center gap-2 py-3 font-display font-extrabold tracking-tight text-fg">
             <Logo />
             cruscotto
           </Link>

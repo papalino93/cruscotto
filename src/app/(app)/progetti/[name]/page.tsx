@@ -227,7 +227,7 @@ function Num({ label, value, hint, extra }: { label: string; value: string; hint
   return (
     <div>
       <p className="text-xs text-muted">{label}</p>
-      <p className="mt-0.5 flex items-baseline gap-2"><span className="text-xl font-semibold tabular-nums text-fg">{value}</span>{extra}</p>
+      <p className="mt-0.5 flex items-baseline gap-2"><span className="font-display text-xl font-bold tabular-nums text-fg">{value}</span>{extra}</p>
       {hint && <p className="text-[11px] text-faint">{hint}</p>}
     </div>
   );

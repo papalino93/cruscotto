@@ -86,7 +86,7 @@ export function PageHeader({ title, subtitle, actions, back }: { title: React.Re
             {back.label}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-fg sm:text-[1.75rem]">{title}</h1>
+        <h1 className="text-2xl font-extrabold tracking-tight text-fg sm:text-[1.75rem]">{title}</h1>
         {subtitle && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}

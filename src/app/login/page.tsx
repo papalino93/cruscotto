@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo className="h-12 w-12" />
           <div>
-            <h1 className="text-xl font-semibold tracking-tight">cruscotto</h1>
+            <h1 className="text-xl font-extrabold tracking-tight">cruscotto</h1>
             <p className="text-sm text-muted">Lo stato di tutti i tuoi progetti</p>
           </div>
         </div>
