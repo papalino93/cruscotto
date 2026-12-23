@@ -5,6 +5,7 @@ import * as globalChecks from "@/checks/global";
 import { listProjects, type VProject } from "./vercel";
 import { ghState } from "./github";
 import { pool } from "./util";
+import { findIcon } from "./icon";
 import { EXP_COLUMNS } from "./expiry";
 import { worst, type CheckResult, type Inventory } from "./types";
 import { afterRun } from "./notify";
@@ -54,6 +55,7 @@ async function buildInventory(ctx: Ctx, analytics: Analytics | null): Promise<In
     siteMs: site && !site.error && site.status === 200 ? site.ms : null,
     vercelUrl: ctx.vercelUrl,
     repoUrl: ctx.repoUrl,
+    iconUrl: site?.html ? findIcon(site.html, site.finalUrl ?? site.url) : null,
     analytics,
   };
 }

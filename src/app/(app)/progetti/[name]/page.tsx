@@ -5,6 +5,7 @@ import { LEVEL_LABEL, type Level } from "@/lib/types";
 import { Card, ExtButton, ExtLink, LEVEL_PLURAL, LEVEL_STYLE, PageHeader, SectionTitle, StatusIcon, StatusPill, plural } from "@/components/ui";
 import { Bars, Spark, UptimeStrip } from "@/components/Spark";
 import { ProblemRow } from "@/components/ProblemRow";
+import { ProjectIcon } from "@/components/ProjectIcon";
 import { PromptButton } from "@/components/PromptButton";
 import { buildProjectPrompt } from "@/lib/prompt";
 import { ago, fmtDate, fmtDateTime, fmtMs } from "@/lib/format";
@@ -74,7 +75,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ name: 
     <div className="flex flex-col gap-8">
       <PageHeader
         back={{ href: "/", label: "Progetti" }}
-        title={<span className="flex flex-wrap items-center gap-3">{inv.name}<StatusPill level={p.level} size="md" /></span>}
+        title={<span className="flex flex-wrap items-center gap-3"><ProjectIcon id={p.id} name={inv.name} url={inv.iconUrl} className="h-10 w-10 text-base" />{inv.name}<StatusPill level={p.level} size="md" /></span>}
         subtitle={inv.description ?? undefined}
         actions={
           <>

@@ -51,6 +51,8 @@ export interface Inventory {
   siteMs: number | null;
   vercelUrl: string;
   repoUrl: string | null;
+  /** Icona dichiarata dal sito (assente negli snapshot precedenti alla v0.8). */
+  iconUrl?: string | null;
   /** Vercel Web Analytics (assente negli snapshot precedenti alla v0.3). */
   analytics?: Analytics | null;
 }

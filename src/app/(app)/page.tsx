@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getOverview, type ProjectView } from "@/lib/queries";
 import { LEVEL_LABEL, type Level } from "@/lib/types";
 import { Empty, ExtButton, LEVEL_PLURAL, LEVEL_STYLE, LEVELS, PageHeader, StatusIcon, StatusPill, plural, projectHref } from "@/components/ui";
+import { ProjectIcon } from "@/components/ProjectIcon";
 import { RefreshButton } from "@/components/RefreshButton";
 import { ago } from "@/lib/format";
 import { fmtShort } from "@/lib/analytics-format";
@@ -94,8 +95,9 @@ function ProjectCard({ p }: { p: ProjectView }) {
     <li className={`group relative flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition before:absolute before:inset-y-0 before:left-0 before:w-[3px] hover:border-line-strong hover:bg-surface-2 ${accent}`}>
       <div className="flex flex-1 flex-col gap-3 p-4 pl-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="truncate font-semibold text-fg">
+          <ProjectIcon id={p.id} name={p.inv.name} url={p.inv.iconUrl} />
+          <div className="min-w-0 flex-1">
+            <h2 className="line-clamp-2 break-words font-semibold leading-snug text-fg">
               {/* Il link copre tutta la card; i link rapidi stanno sopra (z-10). */}
               <Link href={projectHref(p.inv.name)} className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-info">
                 {p.inv.name}
