@@ -3,7 +3,8 @@
 name: collect
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    # Non a :00 e :30: sono i minuti più affollati e GitHub salta gran parte delle esecuzioni pianificate.
+    - cron: "13,43 * * * *"
   workflow_dispatch:
 
 jobs:

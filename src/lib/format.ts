@@ -7,7 +7,7 @@ export function ago(d: Date | string | number | null | undefined): string {
   if (s < 3600) return `${Math.floor(s / 60)} min fa`;
   if (s < 86400) return `${Math.floor(s / 3600)} h fa`;
   const days = Math.floor(s / 86400);
-  if (days < 60) return `${days} giorni fa`;
+  if (days < 60) return days === 1 ? "1 giorno fa" : `${days} giorni fa`;
   return `${Math.floor(days / 30)} mesi fa`;
 }
 

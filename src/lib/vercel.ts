@@ -51,7 +51,7 @@ export interface VDeployment {
   uid: string;
   name: string;
   url: string;
-  state: string; // READY | ERROR | BUILDING | QUEUED | CANCELED
+  state: string; // READY | ERROR | BLOCKED | BUILDING | QUEUED | INITIALIZING | CANCELED
   target: string | null;
   created: number;
   buildingAt?: number;

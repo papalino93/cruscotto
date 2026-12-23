@@ -8,7 +8,7 @@ Pannello personale che dice, per ognuno dei miei progetti Next.js su Vercel, **c
 ## Come funziona
 
 1. `POST /api/collect` scopre i progetti da Vercel (ognuno → repo GitHub collegato), esegue i controlli in parallelo e salva uno **snapshot** nel database. La UI legge sempre l'ultimo snapshot.
-2. **Pianificazione:** GitHub Actions (`.github/workflows/collect.yml`) chiama `/api/collect` ogni 30 minuti; il cron di Vercel (`/api/cron/daily`, 06:00 UTC) fa il giro completo e manda il riepilogo del mattino.
+2. **Pianificazione:** GitHub Actions (`.github/workflows/collect.yml`) chiama `/api/collect` ogni 30 minuti (è una richiesta: GitHub salta molte esecuzioni pianificate, a dicembre 2026 ne partiva una ogni 3–8 ore); il cron di Vercel (`/api/cron/daily`, 06:00 UTC) fa il giro completo e manda il riepilogo del mattino.
 3. **Avvisi** (`src/lib/notify.ts`): solo il cambiamento. Un rosso nuovo → un messaggio; quando sparisce → "risolto". Il registro è la tabella `notifications_sent`.
 
 ## Pagine

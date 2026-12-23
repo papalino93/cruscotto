@@ -1,7 +1,7 @@
 import type { RunShared } from "@/lib/context";
 import { getFileRaw, ghState, hasGithubToken, listOwnerRepos } from "@/lib/github";
 import { q } from "@/lib/db";
-import { evalRow } from "@/lib/expiry";
+import { EXP_COLUMNS, evalRow } from "@/lib/expiry";
 import { listAccountDomains, listTokens } from "@/lib/vercel";
 import type { ExpRow } from "@/lib/context";
 import { pool } from "@/lib/util";
@@ -16,7 +16,8 @@ export interface GlobalCtx {
 /** Controlli che non appartengono a un singolo progetto. */
 type Auto = Pick<ExpRow, "ref" | "kind" | "service" | "expires_on" | "renew_url" | "note">;
 
-async function syncAuto(autos: Auto[], now: Date): Promise<ExpRow[]> {
+/** `read` = prefissi dei riferimenti letti davvero in questo giro: solo lì una voce assente vuol dire "non c'è più". */
+async function syncAuto(autos: Auto[], read: string[], now: Date): Promise<ExpRow[]> {
   for (const a of autos) {
     await q(
       `INSERT INTO expirations (source, ref, kind, service, expires_on, renew_url, note, updated_at)
@@ -26,13 +27,14 @@ async function syncAuto(autos: Auto[], now: Date): Promise<ExpRow[]> {
     );
   }
   // Le scadenze automatiche non più presenti (token eliminato, dominio rimosso) spariscono.
-  await q(`DELETE FROM expirations WHERE source = 'auto' AND updated_at < $1`, [now.toISOString()]);
-  return autos.map((a, i) => ({ id: -i - 1, source: "auto", project_id: null, project_name: null, env_var: null, never: false, env_updated_at: null, status: null, ...a }));
+  await q(`DELETE FROM expirations WHERE source = 'auto' AND updated_at < $1 AND EXISTS (SELECT 1 FROM unnest($2::text[]) AS x(pre) WHERE starts_with(ref, pre))`, [now.toISOString(), read]);
+  return q<ExpRow>(`SELECT ${EXP_COLUMNS} FROM expirations WHERE source = 'auto'`);
 }
 
 /** Scadenze lette in automatico (token GitHub/Vercel, domini comprati su Vercel) + quelle globali inserite a mano. */
 async function expiryChecks(g: GlobalCtx): Promise<CheckResult[]> {
   const autos: Auto[] = [];
+  const read: string[] = hasGithubToken() ? [] : ["github-token"];
   if (ghState.tokenExpiry) {
     autos.push({
       ref: "github-token", kind: "token", service: "GitHub (token del cruscotto)",
@@ -42,7 +44,9 @@ async function expiryChecks(g: GlobalCtx): Promise<CheckResult[]> {
     });
   }
   try {
-    for (const t of await listTokens()) {
+    const tokens = await listTokens();
+    read.push("vercel-token:");
+    for (const t of tokens) {
       if (!t.expiresAt) continue;
       autos.push({
         ref: `vercel-token:${t.id}`, kind: "token", service: `Vercel (token "${t.name}")`,
@@ -55,7 +59,9 @@ async function expiryChecks(g: GlobalCtx): Promise<CheckResult[]> {
     /* elenco token non leggibile con questo token: nessun esito */
   }
   try {
-    for (const d of await listAccountDomains()) {
+    const domains = await listAccountDomains();
+    read.push("domain:");
+    for (const d of domains) {
       if (!d.boughtAt || !d.expiresAt) continue;
       autos.push({
         ref: `domain:${d.name}`, kind: "dominio", service: `Dominio ${d.name}`,
@@ -67,7 +73,7 @@ async function expiryChecks(g: GlobalCtx): Promise<CheckResult[]> {
   } catch {
     /* domini non leggibili */
   }
-  const autoRows = await syncAuto(autos, g.shared.now);
+  const autoRows = await syncAuto(autos, read, g.shared.now);
   const manualGlobal = g.shared.expirations.filter((r) => r.source === "manual" && r.project_id === null && r.project_name === null);
   return [...autoRows, ...manualGlobal].map((r) => evalRow(r, g.shared.now)).filter((x): x is CheckResult => !!x);
 }

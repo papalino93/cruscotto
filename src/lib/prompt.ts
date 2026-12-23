@@ -13,6 +13,11 @@ function hint(key: string): string {
   if (p("site:")) return "Controlla il sito con `curl -I` sull'indirizzo di produzione e leggi i log di runtime su Vercel. Trova perché non risponde come dovrebbe e correggi.";
   if (p("ci:")) return "Leggi l'ultimo run fallito (`gh run list`, poi `gh run view <id> --log-failed`), riproduci l'errore in locale e correggilo.";
   if (p("domain:") || p("ssl:")) return "È un problema di dominio o certificato: controlla la configurazione DNS e lo stato del dominio su Vercel (`vercel domains inspect`, `vercel certs ls`). Se serve un'azione sul registrar, dimmi i passi esatti.";
+  if (p("expiry:orphan:")) return "La variabile non esiste più su Vercel ma nel cruscotto c'è ancora la sua scadenza. Controlla con `vercel env ls` (solo i nomi) se è stata rinominata o tolta, e dimmi se posso eliminare la scadenza dalla pagina Scadenze del cruscotto. Non modificare il progetto.";
+  if (p("expiry:new:")) return "Non è un guasto: il cruscotto chiede se questa chiave ha una scadenza. Dal nome capisci di che servizio è e spiegami dove vedere se scade e quando; la data la inserisco io nella pagina Scadenze. Non modificare il progetto e non leggere il valore della chiave.";
+  if (p("notice:")) return "È un promemoria, non un guasto: spiegami cosa controllare e dove, senza modificare nessun progetto.";
+  if (p("meta:not-next")) return "Il progetto non usa Next.js: se è voluto non c'è nulla da correggere, dimmelo e lo silenzio nel cruscotto. Non migrarlo di tua iniziativa.";
+  if (p("check-error:")) return "Non è un problema del progetto: è il cruscotto (repo papalino93/cruscotto, controlli in `src/checks`) che non è riuscito a eseguire questo controllo. Capisci dal messaggio se è un intoppo passeggero o un errore del cruscotto; nel secondo caso correggi lì.";
   if (p("expiry:")) return "È un problema di scadenza di una chiave, non di codice. Non modificare il progetto e non leggere il valore della chiave: spiegami passo passo dove rinnovarla e come aggiornarla su Vercel (`vercel env`), poi come aggiornare la data nel cruscotto, pagina Scadenze.";
   if (p("node:")) return "Allinea la versione di Node: `engines` nel package.json e impostazione Node del progetto su Vercel, su una versione supportata. Verifica con build locale.";
   if (p("config:")) return "Correggi la configurazione del progetto (preset framework in vercel.json, branch di produzione). Verifica che il prossimo deploy parta e arrivi a Ready.";
@@ -33,7 +38,7 @@ export function buildPrompt(r: ResultRow, inv: Inventory | null): string {
 
   L.push(name ? `Devo risolvere un problema del progetto "${name}", segnalato dal mio cruscotto.` : "Devo risolvere un problema a livello di account, segnalato dal mio cruscotto.");
   L.push("");
-  L.push(`PROBLEMA (${LEVEL_LABEL[r.level]}): ${r.title}`);
+  L.push(`COSA SEGNALA (gravità: ${LEVEL_LABEL[r.level]}): ${r.title}`);
   if (r.action) L.push(`Cosa suggerisce il cruscotto: ${r.action}`);
   L.push(`Codice del controllo: ${r.check_key}`);
   if (r.detail && Object.keys(r.detail).length) {

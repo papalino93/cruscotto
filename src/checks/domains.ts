@@ -23,7 +23,7 @@ export async function run(ctx: Ctx): Promise<CheckResult[]> {
     if (days !== null) {
       out.push(
         days <= 14
-          ? { key: `ssl:${d}`, level: "red", rank: days <= 3 ? 3 : 2, title: `Certificato SSL di ${d} scade tra ${days} giorni`, action: "Verifica il rinnovo automatico del certificato su Vercel / DNS.", link }
+          ? { key: `ssl:${d}`, level: "red", rank: days <= 3 ? 3 : 2, title: `Certificato SSL di ${d} ${days < 0 ? "scaduto" : days === 0 ? "scade oggi" : days === 1 ? "scade domani" : `scade tra ${days} giorni`}`, action: "Verifica il rinnovo automatico del certificato su Vercel / DNS.", link }
           : { key: `ssl:${d}`, level: "green", title: `Certificato SSL di ${d} valido (${days} giorni)` },
       );
     }

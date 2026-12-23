@@ -21,6 +21,7 @@ export async function sendTelegram(text: string): Promise<boolean> {
         parse_mode: "HTML",
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
     return r.ok;
   } catch {
@@ -30,6 +31,24 @@ export async function sendTelegram(text: string): Promise<boolean> {
 
 const keyOf = (projectId: string | null, key: string) => `${projectId ?? ""}|${key}`;
 
+/**
+ * Cosa fare di un avviso rosso già mandato, dato il nuovo giro: "open" resta aperto, "resolved" si annuncia,
+ * "silent" si chiude senza messaggio. Un controllo SPARITO dai risultati non è per forza risolto: spesso non si è
+ * riusciti a farlo (API lenta, sito giù). Si annuncia solo se manca da due giri e nulla spiega l'assenza.
+ */
+export function alertOutcome(a: { project_id: string | null; check_key: string }, now: ResultRow[], c: { projectInRun: boolean; redInPreviousRun: boolean; githubDown: boolean }): "open" | "resolved" | "silent" {
+  const mine = now.filter((r) => r.project_id === a.project_id);
+  const cur = mine.find((r) => r.check_key === a.check_key);
+  if (cur) return cur.muted ? "silent" : cur.level === "red" ? "open" : "resolved";
+  if (a.project_id !== null && !c.projectInRun) return "silent";
+  const has = (key: string, level?: string) => mine.some((r) => r.check_key.startsWith(key) && (!level || r.level === level));
+  if (has("check-error:")) return "open";
+  if (c.githubDown && /^(vuln|ci|unlinked):/.test(a.check_key)) return "open";
+  if (a.check_key === "site:empty" && has("site:up", "red")) return "open";
+  if (a.check_key.startsWith("vuln:") && has("vuln:off")) return "silent";
+  return c.redInPreviousRun ? "open" : "resolved";
+}
+
 interface Args {
   runId: number;
   trigger: string;
@@ -38,7 +57,6 @@ interface Args {
 }
 
 export async function afterRun(args: Args): Promise<void> {
-  void args;
   if (!telegramConfigured()) return;
   const o = await getOverview();
   if (!o.run) return;
@@ -47,7 +65,6 @@ export async function afterRun(args: Args): Promise<void> {
     ...o.projects.flatMap((p) => p.results.map((r) => ({ ...r, projectName: p.inv.name }))),
     ...o.globals.map((r) => ({ ...r, projectName: "Globale" })),
   ];
-  const byKey = new Map(all.map((r) => [keyOf(r.project_id, r.check_key), r]));
   const projectsInRun = new Set(o.projects.map((p) => p.id));
   const reds = all.filter((r) => r.level === "red" && !r.muted);
 
@@ -76,12 +93,16 @@ export async function afterRun(args: Args): Promise<void> {
   // 2) Rossi aperti che non lo sono più → "risolto" (o chiusura silenziosa se silenziati/scomparsi).
   const resolved: { id: number; message: string | null }[] = [];
   const silent: number[] = [];
+  const before = await q<{ project_id: string | null; check_key: string }>(
+    `SELECT project_id, check_key FROM check_results WHERE level = 'red' AND run_id = (SELECT max(id) FROM collect_runs WHERE ok AND id < $1)`,
+    [args.runId],
+  );
+  const redBefore = new Set(before.map((r) => keyOf(r.project_id, r.check_key)));
+  const githubDown = o.globals.some((r) => r.check_key === "global:github-token" && r.level === "red");
   for (const a of open) {
-    const cur = byKey.get(keyOf(a.project_id, a.check_key));
-    if (cur && cur.level === "red" && !cur.muted) continue; // ancora rosso
-    const gone = a.project_id !== null && !projectsInRun.has(a.project_id);
-    if (cur?.muted || gone || a.project_id?.startsWith("probe:")) silent.push(a.id);
-    else resolved.push({ id: a.id, message: a.message });
+    const out = alertOutcome(a, all, { projectInRun: a.project_id !== null && projectsInRun.has(a.project_id), redInPreviousRun: redBefore.has(keyOf(a.project_id, a.check_key)), githubDown });
+    if (out === "silent") silent.push(a.id);
+    else if (out === "resolved") resolved.push({ id: a.id, message: a.message });
   }
   if (resolved.length) {
     const ok = await sendTelegram(`✅ <b>${resolved.length === 1 ? "Risolto" : `${resolved.length} risolti`}</b>\n${resolved.slice(0, 12).map((r) => `• ${esc(r.message ?? "")}`).join("\n")}`);

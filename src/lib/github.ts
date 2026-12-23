@@ -28,6 +28,7 @@ async function gh<T>(path: string, raw = false): Promise<GH<T>> {
         "User-Agent": "cruscotto",
       },
       cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
     });
     const exp = r.headers.get("github-authentication-token-expiration");
     if (exp) ghState.tokenExpiry = exp;
@@ -74,6 +75,8 @@ export const getDependabotAlerts = (o: string, r: string) =>
   gh<GAlert[]>(`/repos/${o}/${r}/dependabot/alerts?state=open&per_page=100`);
 
 export interface GRun {
+  workflow_id: number;
+  path?: string;
   conclusion: string | null;
   status: string;
   html_url: string;
@@ -81,7 +84,7 @@ export interface GRun {
   created_at: string;
 }
 export const getMainRuns = (o: string, r: string, branch: string) =>
-  gh<{ total_count: number; workflow_runs: GRun[] }>(`/repos/${o}/${r}/actions/runs?branch=${branch}&per_page=5&exclude_pull_requests=true`);
+  gh<{ total_count: number; workflow_runs: GRun[] }>(`/repos/${o}/${r}/actions/runs?branch=${encodeURIComponent(branch)}&per_page=50&exclude_pull_requests=true`);
 
 export interface GPull {
   number: number;

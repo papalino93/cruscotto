@@ -124,9 +124,10 @@ async function probeOnce(url: string, ssoProtected: boolean): Promise<SiteProbe>
   }
 }
 
+/** Giorni al termine del certificato (negativi se già scaduto); null se non si riesce a leggerlo. */
 export function sslDaysLeft(host: string): Promise<number | null> {
   return new Promise((resolve) => {
-    const s = tls.connect({ host, port: 443, servername: host, timeout: 8000 }, () => {
+    const s = tls.connect({ host, port: 443, servername: host, timeout: 8000, rejectUnauthorized: false /* serve leggere anche un certificato scaduto */ }, () => {
       const c = s.getPeerCertificate();
       s.end();
       resolve(c?.valid_to ? Math.floor((new Date(c.valid_to).getTime() - Date.now()) / 86_400_000) : null);

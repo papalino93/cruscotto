@@ -124,7 +124,8 @@ export const btn = {
   danger: `${btnBase} min-h-8 px-2 py-1 text-xs text-faint hover:bg-bad/10 hover:text-bad`,
 };
 
-export const field = "w-full rounded-lg border border-line-strong bg-bg px-3 py-2 text-sm text-fg placeholder:text-faint outline-none transition focus:border-info/60 focus:ring-2 focus:ring-info/20";
+// 16px su telefono: sotto, iPhone ingrandisce la pagina quando si tocca il campo.
+export const field = "w-full rounded-lg border border-line-strong bg-bg px-3 py-2 text-base text-fg sm:text-sm placeholder:text-faint outline-none transition focus:border-info/60 focus:ring-2 focus:ring-info/20";
 
 export function ExtIcon({ className = "h-3 w-3" }: { className?: string }) {
   return (

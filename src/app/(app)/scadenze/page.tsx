@@ -3,8 +3,9 @@ import { q } from "@/lib/db";
 import { getOverview } from "@/lib/queries";
 import { EXP_COLUMNS, daysLeft, levelForDays } from "@/lib/expiry";
 import { nonScadeDiSuo, servizio } from "@/lib/services";
-import { deleteExpiration, saveExpiration, setNever } from "@/app/expirations";
+import { saveExpiration, setNever } from "@/app/expirations";
 import { Card, Empty, ExtLink, Kbd, LEVEL_STYLE, PageHeader, StatusIcon, StatusPill, btn, field } from "@/components/ui";
+import { DeleteButton } from "@/components/DeleteButton";
 import type { ExpRow } from "@/lib/context";
 import type { Level } from "@/lib/types";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Scadenze" };
 
 const KINDS = ["chiave", "dominio", "abbonamento", "piano free/trial", "token", "altro"];
-type SP = { edit?: string; progetto?: string; var?: string; err?: string; vista?: string; nuova?: string; f_project?: string; f_kind?: string; f_service?: string; f_env_var?: string; f_renew_url?: string; f_note?: string };
+type SP = { edit?: string; progetto?: string; var?: string; err?: string; vista?: string; nuova?: string; f_project?: string; f_kind?: string; f_service?: string; f_env_var?: string; f_renew_url?: string; f_note?: string; f_expires_on?: string; f_status?: string; f_never?: string };
 
 export default async function ScadenzePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
@@ -76,7 +77,7 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
             <h2 className="font-semibold text-fg">{edit ? "Modifica scadenza" : "Nuova scadenza"}</h2>
             <Link href={href()} className={btn.ghost}>Annulla</Link>
           </div>
-          {sp.err && <p role="alert" className="mb-4 rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">Indica una data, oppure spunta “Non scade”, oppure scegli uno stato.</p>}
+          {sp.err && <p role="alert" className="mb-4 rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{sp.err === "doppia" ? <>Esiste già una scadenza per <Kbd>{sp.f_env_var}</Kbd> su {sp.f_project ?? "Globale"}: modifica quella dall’elenco qui sotto.</> : "Indica una data, oppure spunta “Non scade”, oppure scegli uno stato."}</p>}
           <form action={saveExpiration} className="grid gap-4 sm:grid-cols-2">
             {edit && <input type="hidden" name="id" value={edit.id} />}
             <input type="hidden" name="ret_vista" value={tab} />
@@ -85,6 +86,8 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
               <select name="project" defaultValue={sp.f_project ?? edit?.project_name ?? sp.progetto ?? ""} className={field}>
                 <option value="">Globale (nessun progetto)</option>
                 {projects.map((p) => <option key={p.id} value={p.inv.name}>{p.inv.name}</option>)}
+                {/* Progetto non più su Vercel: senza questa voce il salvataggio lo sposterebbe su "Globale". */}
+                {edit?.project_name && !projects.some((p) => p.inv.name === edit.project_name) && <option value={edit.project_name}>{edit.project_name} (non più su Vercel)</option>}
               </select>
             </Field>
             <Field label="Tipo">
@@ -99,14 +102,14 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
             <div className="flex flex-col gap-1.5">
               <label htmlFor="expires_on" className="text-xs font-medium text-muted">Data di scadenza</label>
               <div className="flex flex-wrap items-center gap-4">
-                <input id="expires_on" name="expires_on" type="date" defaultValue={edit?.expires_on ?? ""} className={`${field} w-auto flex-1`} autoFocus={!!sp.var || !!sp.err} />
+                <input id="expires_on" name="expires_on" type="date" defaultValue={sp.f_expires_on ?? edit?.expires_on ?? ""} className={`${field} w-auto flex-1`} autoFocus={!!sp.var || !!sp.err} />
                 <label className="flex items-center gap-2 text-sm text-fg">
-                  <input name="never" type="checkbox" defaultChecked={edit?.never ?? false} className="h-4 w-4 accent-[#60a5fa]" /> Non scade
+                  <input name="never" type="checkbox" defaultChecked={sp.err ? sp.f_never === "1" : (edit?.never ?? false)} className="h-4 w-4 accent-[#60a5fa]" /> Non scade
                 </label>
               </div>
             </div>
             <Field label="Stato noto della chiave">
-              <select name="status" defaultValue={edit?.status ?? ""} className={field}>
+              <select name="status" defaultValue={sp.f_status ?? edit?.status ?? ""} className={field}>
                 <option value="">Nessuno (conta solo la data)</option>
                 <option value="da-verificare">Da verificare</option>
                 <option value="disattivata">Disattivata</option>
@@ -143,7 +146,12 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
                   </div>
                   <div className="flex items-center gap-3 text-sm">
                     <ExtLink href={r.renew_url}>Apri</ExtLink>
-                    {r.source === "manual" && <Link href={href({ edit: String(r.id) }, { hash: "#form" })} className={btn.small}>Modifica</Link>}
+                    {r.source === "manual" && (
+                      <>
+                        <Link href={href({ edit: String(r.id) }, { hash: "#form" })} className={btn.small}>Modifica</Link>
+                        <DeleteButton id={r.id} label={delLabel(r)} />
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -216,10 +224,7 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
                             {r.source === "manual" && (
                               <>
                                 <Link href={href({ edit: String(r.id) }, { hash: "#form" })} className={btn.small}>Modifica</Link>
-                                <form action={deleteExpiration}>
-                                  <input type="hidden" name="id" value={r.id} />
-                                  <button className={btn.danger} aria-label={`Elimina scadenza ${r.service ?? ""} ${r.env_var ?? ""}`}>Elimina</button>
-                                </form>
+                                <DeleteButton id={r.id} label={delLabel(r)} />
                               </>
                             )}
                           </div>
@@ -271,12 +276,17 @@ export default async function ScadenzePage({ searchParams }: { searchParams: Pro
           <Card>
             <ul className="divide-y divide-line">
               {never.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+                <li key={r.id} className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                   <p className="min-w-0 text-sm">
                     {r.env_var ? <Kbd>{r.env_var}</Kbd> : <span className="text-fg">{r.service ?? r.kind}</span>}
                     <span className="ml-2 text-xs text-faint">{r.project_name ?? "Globale"}</span>
                   </p>
-                  {r.source === "manual" && <Link href={href({ edit: String(r.id) }, { hash: "#form" })} className={btn.small}>Modifica</Link>}
+                  {r.source === "manual" && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Link href={href({ edit: String(r.id) }, { hash: "#form" })} className={btn.small}>Modifica</Link>
+                      <DeleteButton id={r.id} label={delLabel(r)} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -294,6 +304,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </label>
   );
 }
+
+const delLabel = (r: ExpRow) => ["scadenza", r.service, r.env_var, r.project_name].filter(Boolean).join(" ");
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);

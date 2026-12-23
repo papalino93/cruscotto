@@ -35,7 +35,7 @@ export function evalRow(r: ExpRow, now = new Date()): CheckResult | null {
   const d = daysLeft(r.expires_on, now);
   const lvl = levelForDays(d);
   if (!lvl) return null;
-  const when = d < 0 ? `scaduta da ${-d} giorni` : d === 0 ? "scade oggi" : `scade tra ${d} giorni (${r.expires_on})`;
+  const when = d === -1 ? "scaduta ieri" : d < 0 ? `scaduta da ${-d} giorni` : d === 0 ? "scade oggi" : d === 1 ? "scade domani" : `scade tra ${d} giorni (${r.expires_on})`;
   return {
     key: `expiry:${r.source}:${r.ref}`,
     level: lvl,

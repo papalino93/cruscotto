@@ -47,6 +47,13 @@ export default async function Home() {
         </section>
       )}
 
+      {o.run && isStale(o.run.finished_at) && (
+        <p className="-mt-4 flex items-start gap-2 text-sm text-muted">
+          <StatusIcon level="yellow" className="mt-0.5 h-4 w-4" />
+          <span>I dati sono di {ago(o.run.finished_at)}: i controlli automatici sembrano fermi. Premi “Aggiorna ora” per lo stato di adesso.</span>
+        </p>
+      )}
+
       {globalIssues.length > 0 && (
         <Link href="/problemi?progetto=_account" className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm ring-1 ring-inset transition hover:brightness-125 ${LEVEL_STYLE[globalIssues[0].level].soft} ${LEVEL_STYLE[globalIssues[0].level].ring}`}>
           <StatusIcon level={globalIssues[0].level} />
@@ -72,6 +79,9 @@ export default async function Home() {
     </div>
   );
 }
+
+/** GitHub Actions ritarda spesso di qualche ora: oltre 12 non è più un ritardo. */
+const isStale = (finishedAt: string) => Date.now() - new Date(finishedAt).getTime() > 12 * 3600_000;
 
 function ProjectCard({ p }: { p: ProjectView }) {
   const open = p.results.filter((r) => r.level !== "green" && !r.muted);
@@ -127,7 +137,7 @@ function ProjectCard({ p }: { p: ProjectView }) {
         <ExtButton href={p.inv.prodUrl}>Sito</ExtButton>
         <ExtButton href={p.inv.repoUrl}>Repo</ExtButton>
         <ExtButton href={p.inv.vercelUrl}>Vercel</ExtButton>
-        {p.inv.analytics?.enabled && !p.inv.analytics.error && p.inv.analytics.period ? (
+        {p.inv.analytics?.enabled && p.inv.analytics.period ? (
           <Link href={`${projectHref(p.inv.name)}#analytics`} className="ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-md px-1.5 text-[11px] text-muted hover:text-fg" title="Visitatori negli ultimi 30 giorni">
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-viz" aria-hidden><path d="M2.5 13.5h11M4.5 11V8M8 11V4.5M11.5 11V6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
             <span className="tabular-nums">{fmtShort(p.inv.analytics.period.visitors)}</span>
