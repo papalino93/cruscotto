@@ -99,6 +99,7 @@ Nome · URL di produzione · domini custom · repo · versione Next/React/Node �
 ## 4. Avvisi
 
 - **Al cambio di stato**: quando un progetto passa a 🔴 (o torna verde) → notifica immediata.
+- **Nuovo progetto trovato**: un messaggio, una volta sola, con i link e le cose da sistemare (i suoi rossi non arrivano anche come "nuovi problemi").
 - **Riepilogo giornaliero** al mattino: "2 problemi, 5 aggiornamenti, 1 nuovo progetto".
 - Canale: **Telegram** (bot, gratis, arriva sul telefono) — in alternativa email con Resend.
 - Mai lo stesso avviso due volte: si notifica solo il cambiamento.

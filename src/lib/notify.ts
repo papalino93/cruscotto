@@ -2,6 +2,7 @@
 // Il registro `notifications_sent` tiene i rossi già segnalati e ancora aperti.
 import { q } from "./db";
 import { getOverview, type ResultRow } from "./queries";
+import type { Inventory } from "./types";
 
 const DASH = () => process.env.CRUSCOTTO_URL ?? "https://cruscotto-psi.vercel.app";
 
@@ -51,6 +52,27 @@ export function alertOutcome(a: { project_id: string | null; check_key: string }
   return c.redInPreviousRun ? "open" : "resolved";
 }
 
+const DOT: Record<string, string> = { red: "🔴", yellow: "🟡", blue: "🔵" };
+
+/** "Nuovo progetto trovato": link e cose da sistemare, dal più grave (`results` è già in ordine). */
+export function newProjectMessage(inv: Pick<Inventory, "name" | "prodUrl" | "repoUrl" | "vercelUrl" | "analytics">, results: ResultRow[]): string {
+  const link = (label: string, url: string | null | undefined) => (url ? `<a href="${esc(url).replace(/"/g, "&quot;")}">${label}</a>` : null);
+  const open = results.filter((r) => r.level !== "green" && !r.muted);
+  // Le chiavi da datare stanno in una riga sola: un progetto nuovo ne ha spesso tante.
+  const keys = open.filter((r) => r.check_key.startsWith("expiry:new:")).map((r) => r.check_key.slice("expiry:new:".length));
+  const rest = open.filter((r) => !r.check_key.startsWith("expiry:new:"));
+  const todo = rest.slice(0, 10).map((r) => `${DOT[r.level]} ${esc(r.title.slice(0, 200))}`);
+  if (rest.length > 10) todo.push(`… e ${rest.length === 11 ? "un'altra cosa" : `altre ${rest.length - 10}`}`);
+  if (keys.length) todo.push(`🔑 ${keys.length === 1 ? "1 chiave: indica se e quando scade" : `${keys.length} chiavi: indica se e quando scadono`} (${esc(keys.slice(0, 6).join(", "))}${keys.length > 6 ? ", …" : ""})`);
+  if (inv.analytics && !inv.analytics.enabled) todo.push("📊 Visite non attive: si accendono su Vercel, sezione Analytics");
+  return [
+    `🆕 <b>Nuovo progetto trovato: ${esc(inv.name)}</b>`,
+    [link("Sito", inv.prodUrl), link("Repo", inv.repoUrl), link("Vercel", inv.vercelUrl)].filter(Boolean).join(" · "),
+    todo.length ? `\n<b>Da sistemare</b>\n${todo.join("\n")}` : "\n✅ Tutti i controlli sono a posto.",
+    `\n${link("Apri nel cruscotto", `${DASH()}/progetti/${encodeURIComponent(inv.name)}`)}`,
+  ].join("\n");
+}
+
 interface Args {
   runId: number;
   trigger: string;
@@ -74,6 +96,26 @@ export async function afterRun(args: Args): Promise<void> {
     `SELECT id, project_id, check_key, message FROM notifications_sent WHERE kind = 'alert' AND resolved_at IS NULL`,
   );
   const openKeys = new Set(open.map((a) => keyOf(a.project_id, a.check_key)));
+
+  // 0) Progetti nuovi → un messaggio ciascuno, una volta sola. I loro rossi sono già lì dentro: non si ripetono sotto.
+  // Esclusi quelli trovati alla primissima raccolta (cruscotto appena installato). Se Telegram non risponde si riprova per 2 giorni.
+  const unseen = await q<{ id: string }>(
+    `SELECT p.id FROM projects p
+     WHERE p.active AND p.first_seen_at > now() - interval '2 days'
+       AND p.first_seen_at > (SELECT min(first_seen_at) FROM projects) + interval '1 hour'
+       AND NOT EXISTS (SELECT 1 FROM notifications_sent n WHERE n.kind = 'new-project' AND n.project_id = p.id)
+     ORDER BY p.first_seen_at`,
+  );
+  for (const { id } of unseen) {
+    const p = o.projects.find((x) => x.id === id);
+    if (!p || !(await sendTelegram(newProjectMessage(p.inv, p.results)))) continue;
+    await q(`INSERT INTO notifications_sent (project_id, check_key, kind, message) VALUES ($1, 'new-project', 'new-project', $2)`, [id, p.inv.name]);
+    for (const r of p.results) {
+      if (r.level !== "red" || r.muted || openKeys.has(keyOf(id, r.check_key))) continue;
+      await q(`INSERT INTO notifications_sent (project_id, check_key, kind, level, message) VALUES ($1, $2, 'alert', 'red', $3)`, [id, r.check_key, `${p.inv.name}: ${r.title}`]);
+      openKeys.add(keyOf(id, r.check_key));
+    }
+  }
 
   // 1) Nuovi rossi → un solo messaggio.
   const fresh = reds.filter((r) => !openKeys.has(keyOf(r.project_id, r.check_key)));
