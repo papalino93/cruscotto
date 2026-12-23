@@ -10,7 +10,7 @@ export async function run(ctx: Ctx): Promise<CheckResult[]> {
     if (low.length) {
       out.push({
         key: "vuln:low", level: "yellow", rank: 1,
-        title: `${low.length} vulnerabilità medie/basse aperte`,
+        title: low.length === 1 ? "1 vulnerabilità media/bassa aperta" : `${low.length} vulnerabilità medie/basse aperte`,
         action: "Aggiorna i pacchetti coinvolti quando fai manutenzione (merge delle PR di Dependabot).",
         link: ctx.repoUrl ? `${ctx.repoUrl}/security/dependabot` : undefined,
       });

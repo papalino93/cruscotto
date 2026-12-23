@@ -18,7 +18,7 @@ export async function run(ctx: Ctx): Promise<CheckResult[]> {
   if (s.error || s.status !== 200) {
     const paused = s.vercelError === "DEPLOYMENT_PAUSED";
     return [{
-      key: "site:up", level: "red", rank: 3,
+      key: "site:up", level: "red", rank: 10 /* sito giù: sempre in cima */,
       title: s.error ? `Sito irraggiungibile (${s.error})` : paused ? `Il sito risponde ${s.status}: deployment in pausa su Vercel` : `Il sito risponde ${s.status}${s.vercelError ? ` (${s.vercelError})` : ""}`,
       action: paused
         ? "Vercel ha messo in pausa il deployment (limiti o blocco): apri il progetto su Vercel, vedi il motivo e riattivalo."
@@ -31,7 +31,7 @@ export async function run(ctx: Ctx): Promise<CheckResult[]> {
   if (!(await ctx.isNext())) return out; // il controllo del CSS vale solo per Next.js
   if (!/\/_next\/static\/[^"']+\.css/.test(s.html)) {
     out.push({
-      key: "site:empty", level: "red", rank: 2,
+      key: "site:empty", level: "red", rank: 9,
       title: "Sito \"vuoto\": nessun CSS di Next nella pagina",
       action: "Risponde 200 ma senza CSS: probabile framework preset sbagliato o build rotta. Imposta { \"framework\": \"nextjs\" } in vercel.json e rifai il deploy.",
       link,

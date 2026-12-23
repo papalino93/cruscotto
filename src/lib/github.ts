@@ -69,7 +69,8 @@ export interface GAlert {
   number: number;
   html_url: string;
   security_advisory: { severity: string; summary: string };
-  dependency: { package: { name: string } };
+  /** scope: "development" = serve solo per sviluppare/compilare; assente se GitHub non lo sa. */
+  dependency: { package: { name: string }; scope?: string | null };
 }
 export const getDependabotAlerts = (o: string, r: string) =>
   gh<GAlert[]>(`/repos/${o}/${r}/dependabot/alerts?state=open&per_page=100`);

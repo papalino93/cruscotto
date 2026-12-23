@@ -1,7 +1,20 @@
 import type { Ctx } from "@/lib/context";
+import type { GAlert } from "@/lib/github";
 import type { CheckResult } from "@/lib/types";
 
-/** 🔴 Alert Dependabot aperti critical/high. (I medium/low sono in vulns-low.ts) */
+/** "17 vulnerabilità gravi aperte (4 critiche): next, sharp e altri 2" */
+function describe(alerts: GAlert[], where = ""): string {
+  const crit = alerts.filter((a) => a.security_advisory.severity === "critical").length;
+  const names = [...new Set(alerts.map((a) => a.dependency.package.name))];
+  const more = names.length - 4;
+  return `${alerts.length === 1 ? "1 vulnerabilità grave aperta" : `${alerts.length} vulnerabilità gravi aperte`}${where}${crit ? ` (${crit} ${crit === 1 ? "critica" : "critiche"})` : ""}: ${names.slice(0, 4).join(", ")}${more > 0 ? ` e ${more === 1 ? "un altro" : `altri ${more}`}` : ""}`;
+}
+
+/**
+ * 🔴 Alert Dependabot critical/high nei pacchetti usati dal sito · 🟡 gli stessi in pacchetti solo di sviluppo
+ * (non finiscono sul sito pubblicato). Se GitHub non indica l'uso, si resta prudenti: rosso.
+ * I medium/low sono in vulns-low.ts.
+ */
 export async function run(ctx: Ctx): Promise<CheckResult[]> {
   const r = await ctx.alerts();
   if (!r) return [];
@@ -21,15 +34,26 @@ export async function run(ctx: Ctx): Promise<CheckResult[]> {
     return [];
   }
   const high = r.data.filter((a) => ["critical", "high"].includes(a.security_advisory.severity));
-  if (high.length) {
-    const crit = high.filter((a) => a.security_advisory.severity === "critical").length;
-    const pk = [...new Set(high.map((a) => a.dependency.package.name))].slice(0, 4).join(", ");
-    return [{
-      key: "vuln:high", level: "red", rank: crit ? 3 : 2,
-      title: `${high.length} vulnerabilità gravi aperte${crit ? ` (${crit} critical)` : ""}: ${pk}`,
+  const dev = high.filter((a) => a.dependency.scope === "development");
+  const live = high.filter((a) => a.dependency.scope !== "development");
+  const out: CheckResult[] = [];
+  if (live.length) {
+    out.push({
+      key: "vuln:high", level: "red", rank: live.some((a) => a.security_advisory.severity === "critical") ? 3 : 2,
+      title: describe(live),
       action: "Aggiorna i pacchetti indicati (spesso basta merge della PR di Dependabot).",
       link: repoLink,
-    }];
+    });
+  } else {
+    out.push({ key: "vuln:high", level: "green", title: dev.length ? "Nessuna vulnerabilità grave nei pacchetti usati dal sito" : "Nessuna vulnerabilità grave" });
   }
-  return [{ key: "vuln:high", level: "green", title: "Nessuna vulnerabilità grave" }];
+  if (dev.length) {
+    out.push({
+      key: "vuln:dev", level: "yellow", rank: 2,
+      title: describe(dev, " in strumenti di sviluppo"),
+      action: "Non finiscono sul sito pubblicato: aggiornali alla prossima manutenzione (spesso basta merge della PR di Dependabot).",
+      link: repoLink,
+    });
+  }
+  return out;
 }

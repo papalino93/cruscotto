@@ -39,9 +39,11 @@ const keyOf = (projectId: string | null, key: string) => `${projectId ?? ""}|${k
 export function alertOutcome(a: { project_id: string | null; check_key: string }, now: ResultRow[], c: { projectInRun: boolean; redInPreviousRun: boolean; githubDown: boolean }): "open" | "resolved" | "silent" {
   const mine = now.filter((r) => r.project_id === a.project_id);
   const cur = mine.find((r) => r.check_key === a.check_key);
+  const has = (key: string, level?: string) => mine.some((r) => r.check_key.startsWith(key) && (!level || r.level === level));
+  // Le gravi rimaste sono solo in strumenti di sviluppo (giallo): non è un "risolto" da annunciare.
+  if (a.check_key === "vuln:high" && cur && cur.level !== "red" && has("vuln:dev")) return "silent";
   if (cur) return cur.muted ? "silent" : cur.level === "red" ? "open" : "resolved";
   if (a.project_id !== null && !c.projectInRun) return "silent";
-  const has = (key: string, level?: string) => mine.some((r) => r.check_key.startsWith(key) && (!level || r.level === level));
   if (has("check-error:")) return "open";
   if (c.githubDown && /^(vuln|ci|unlinked):/.test(a.check_key)) return "open";
   if (a.check_key === "site:empty" && has("site:up", "red")) return "open";
