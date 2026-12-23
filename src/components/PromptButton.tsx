@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { btn } from "./ui";
 
 /** "Prompt per Claude Code": copia negli appunti il prompt già pronto e lo mostra per un'ultima lettura. */
-export function PromptButton({ prompt }: { prompt: string }) {
+export function PromptButton({ prompt, label }: { prompt: string; /** Se c'è, il pulsante è in evidenza con questo testo. */ label?: string }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
   const area = useRef<HTMLTextAreaElement>(null);
@@ -55,12 +56,12 @@ export function PromptButton({ prompt }: { prompt: string }) {
         aria-controls={open ? id : undefined}
         onClick={toggle}
         onKeyDown={(e) => e.key === "Escape" && open && close()}
-        className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition hover:bg-surface-3 hover:text-fg ${open ? "bg-surface-3 text-fg" : "text-faint"}`}
+        className={label ? btn.primary : `inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 py-1 text-xs transition hover:bg-surface-3 hover:text-fg ${open ? "bg-surface-3 text-fg" : "text-faint"}`}
       >
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden>
+        <svg viewBox="0 0 16 16" className={label ? "h-4 w-4" : "h-3.5 w-3.5"} aria-hidden>
           <path d="M2.5 3.5h11v9h-11zM5 6.5l2 1.5-2 1.5M8.5 10h2.5" stroke="currentColor" strokeWidth="1.3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span>Prompt <span className="hidden sm:inline">per </span>Claude<span className="hidden sm:inline"> Code</span></span>
+        {label ?? <span>Prompt <span className="hidden sm:inline">per </span>Claude<span className="hidden sm:inline"> Code</span></span>}
       </button>
       <span role="status" className="sr-only">{state === "ok" ? "Prompt copiato negli appunti" : state === "fail" ? "Copia non riuscita: testo selezionato, copialo a mano" : ""}</span>
       {open && (

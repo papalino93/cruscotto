@@ -13,7 +13,7 @@ Pannello personale che dice, per ognuno dei miei progetti Next.js su Vercel, **c
 
 ## Pagine
 
-- **Progetti** (`/`): tutti i progetti con stato e link rapidi (sito, repo, Vercel). Una card porta al **dettaglio** (`/progetti/[nome]`): spiegazione in chiaro, problemi, salute degli ultimi 30 giorni, inventario.
+- **Progetti** (`/`): tutti i progetti con stato e link rapidi (sito, repo, Vercel). Una card porta al **dettaglio** (`/progetti/[nome]`): spiegazione in chiaro, un tasto che copia un unico prompt per Claude Code con tutti i problemi aperti (cosa correggere, cosa solo segnalare), problemi, salute degli ultimi 30 giorni, inventario.
 - **Problemi** (`/problemi`): tutto ciò che non è verde, filtrabile per gravità e progetto, raggruppabile per gravità o per progetto (filtri nell'indirizzo, quindi condivisibili).
 - **Analytics** (`/analytics`): visitatori e visualizzazioni degli ultimi 30 giorni di tutti i siti con Vercel Web Analytics attivo (totali, andamento giornaliero, confronto settimanale, provenienza e paesi), più l'elenco dei siti da attivare. Nel dettaglio di ogni progetto: grafico giornaliero, pagine più viste, provenienza, paesi e dispositivi. Dati dall'[API Web Analytics](https://vercel.com/docs/analytics/web-analytics-api) (`src/lib/analytics.ts`), riletti al massimo ogni 3 ore (subito con "Aggiorna ora"), stesso `VERCEL_TOKEN`.
 - **Dipendenze**, **Scadenze** (schede: in scadenza / senza data / non scadono; filtro per progetto), **Silenziati**.

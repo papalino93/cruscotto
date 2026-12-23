@@ -5,6 +5,8 @@ import { LEVEL_LABEL, type Level } from "@/lib/types";
 import { Card, ExtButton, ExtLink, LEVEL_PLURAL, LEVEL_STYLE, PageHeader, SectionTitle, StatusIcon, StatusPill, plural } from "@/components/ui";
 import { Bars, Spark, UptimeStrip } from "@/components/Spark";
 import { ProblemRow } from "@/components/ProblemRow";
+import { PromptButton } from "@/components/PromptButton";
+import { buildProjectPrompt } from "@/lib/prompt";
 import { ago, fmtDate, fmtDateTime, fmtMs } from "@/lib/format";
 import { DailyChart } from "@/components/DailyChart";
 import { RankList, Trend } from "@/components/AnalyticsParts";
@@ -86,9 +88,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ name: 
 
       <div className={`flex gap-3 rounded-xl border p-4 ${p.level === "green" ? "border-ok/20 bg-ok/5" : `${LEVEL_STYLE[p.level].soft} border-transparent ring-1 ring-inset ${LEVEL_STYLE[p.level].ring}`}`}>
         <StatusIcon level={p.level} className="mt-0.5 h-5 w-5" />
-        <div className="text-[15px] leading-relaxed text-fg">
+        <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-fg">
           <p>{summary(p.level, counts)}</p>
           {open.length > 1 && <p className="mt-1 text-sm text-muted">Parti da qui: <span className="font-medium text-fg">{open[0].title}</span></p>}
+          {open.length > 0 && (
+            <div className="mt-3">
+              <PromptButton prompt={buildProjectPrompt(open, inv, muted)} label={open.length === 1 ? "Prompt per Claude Code" : `Prompt per tutti i ${open.length} problemi`} />
+            </div>
+          )}
         </div>
       </div>
 
